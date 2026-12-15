@@ -19,7 +19,7 @@ jobs:
       - name: Lint
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Test
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
       - name: Package
         shell: pwsh
         run: ./scripts/bundle.ps1
