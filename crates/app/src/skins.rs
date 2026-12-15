@@ -488,6 +488,8 @@ fn read_folder(folder: &Path) -> Result<Files> {
         for path in in_folder(folder) {
             let about = fs::symlink_metadata(&path)?;
             let name = path.strip_prefix(root)?.to_string_lossy().into_owned();
+            // named with `/`, as inside a zip; on other systems a `\` is part of a name, and is refused
+            let name = if cfg!(windows) { name.replace('\\', "/") } else { name };
             if about.is_dir() {
                 walk(root, &path, left, out)?;
             } else if about.is_file() && belongs(&name) {
