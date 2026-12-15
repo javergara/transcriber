@@ -143,9 +143,12 @@ fn only_programs_here_with_the_key_get_in() {
     assert_eq!(ask("GET", "/nothing", None).0, 404);
     let log = (w.log.lock().unwrap().0)();
     assert!(log.iter().any(|l| !l.allowed));
-    use std::os::unix::fs::PermissionsExt;
-    let mode = std::fs::metadata(transcriber_api::key_file()).unwrap().permissions().mode();
-    assert_eq!(mode & 0o777, 0o600);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(transcriber_api::key_file()).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
 }
 
 #[test]

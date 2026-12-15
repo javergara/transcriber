@@ -1,6 +1,6 @@
 //! The library: every transcript, by date, with what is under way on top.
 use crate::hub::{Job, hub};
-use crate::i18n::{fill, size, tr};
+use crate::i18n::{fill, keys, size, tr};
 use crate::settings;
 use crate::transcript::clock;
 use crate::ui::theme::{self, BAR, heading, icon, icon_button};
@@ -162,7 +162,7 @@ impl Workspace {
                             .outline()
                             .icon(icon("plus"))
                             .label(tr("Nueva transcripción", "New transcript"))
-                            .tooltip("⌘N")
+                            .tooltip(keys("⌘N"))
                             .on_click(|_, window, cx| window.dispatch_action(Box::new(NewTranscript), cx)),
                     )
                     .child(Input::new(&self.search).small().prefix(icon("search").small()).cleanable(true)),

@@ -892,9 +892,7 @@ pub enum Added {
 
 /// Puts one of the user's in the Trash, so that it can be had back.
 pub fn discard(path: &Path) -> Result<()> {
-    use objc2_foundation::{NSFileManager, NSString, NSURL};
-    let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
-    NSFileManager::defaultManager().trashItemAtURL_resultingItemURL_error(&url, None).map_err(|e| anyhow!("{e}"))
+    crate::platform::trash(path)
 }
 
 // ---- from an address
