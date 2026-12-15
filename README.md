@@ -1,6 +1,6 @@
 # Transcriber
 
-App nativa de macOS que transcribe en tu Mac, sin enviar el audio a ningún servidor. Está escrita en Rust y basada en
+App nativa de macOS y Windows que transcribe en tu equipo, sin enviar el audio a ningún servidor. Está escrita en Rust y basada en
 [Earshot](https://github.com/rjwittams/earshot).
 
 - **Fuentes:** micrófono, una app o todo el sistema, una sola pestaña de Chrome, archivos de audio o vídeo y podcasts.
@@ -19,6 +19,9 @@ App nativa de macOS que transcribe en tu Mac, sin enviar el audio a ningún serv
 3. Ve a Ajustes del Sistema › Privacidad y seguridad y pulsa «Abrir igualmente».
 
 Todas las versiones están en [Releases](https://github.com/mavalderrama/transcriber/releases).
+
+**Windows:** Windows 10 (2004 o posterior) u 11, x64. Cómo instalarla, transcribir una reunión de Teams y compilarla, en
+[Windows](docs/windows.md).
 
 ## Compilar
 
@@ -67,6 +70,7 @@ Necesita macOS 26 o posterior, un Mac con Apple Silicon y las Command Line Tools
 | Guía | Qué explica |
 |---|---|
 | [Compilar y firmar](docs/desarrollo/compilar.md) | Requisitos, paquete, firma y variables de entorno |
+| [Windows](docs/windows.md) | Instalar, transcribir Teams, diferencias con macOS y compilar |
 | [Arquitectura](docs/desarrollo/arquitectura.md) | Las partes del código y cómo se comunican |
 | [Pruebas](docs/desarrollo/pruebas.md) | Tests, capturas de la interfaz y herramientas |
 

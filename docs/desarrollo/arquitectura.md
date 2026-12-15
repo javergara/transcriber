@@ -5,12 +5,12 @@
 | Parte | Qué hace |
 |---|---|
 | `crates/core` | Lógica pura, sin interfaz ni macOS: modo en vivo, cortes, hablantes, maquetación, exportación |
-| `crates/audio` | Micrófonos, audio de apps, pestañas, lectura de archivos y reproducción |
+| `crates/audio` | Micrófonos, audio de apps, pestañas, lectura de archivos y reproducción. Lo de Windows, en `src/windows` |
 | `crates/engine` | Modelos y su carpeta, reconocimiento, sesiones, historial y podcasts |
 | `crates/translate` | Puente en Swift con la traducción de Apple |
 | `crates/web` | La página para compartir una pestaña: servidor, sesiones y archivos |
 | `crates/api` | API HTTP, servidor MCP y el programa `transcriber-mcp` |
-| `crates/app` | La ventana, con GPUI |
+| `crates/app` | La ventana, con GPUI. Lo que cambia entre sistemas está en `src/platform` |
 | `extension` | La extensión de Chrome |
 
 `core` no depende de ningún otro; `app` depende de todos.

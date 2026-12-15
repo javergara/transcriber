@@ -9,7 +9,8 @@ Elige el micrófono y pulsa «Empezar a grabar» (⌘R).
 
 ### App o sistema
 Captura lo que suena en una app concreta o en toda la Mac. El sonido se sigue oyendo. Con un navegador, capta todas sus
-pestañas a la vez; para una sola, usa la fuente siguiente.
+pestañas a la vez; para una sola, usa la fuente siguiente. En Windows, para una reunión de Teams, mira
+[Windows](../windows.md#transcribir-una-reunión-de-teams).
 
 ### Pestaña de Chrome
 Pulsa «Abrir en Chrome», elige la pestaña en la página que se abre y mira cómo aparece el texto. Los detalles, en [Chrome](../integraciones/chrome.md).
