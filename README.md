@@ -53,7 +53,7 @@ Necesita macOS 26 o posterior, un Mac con Apple Silicon y las Command Line Tools
 ### Conectar con otros programas
 | Guía | Qué explica |
 |---|---|
-| [Chrome](docs/integraciones/chrome.md) | Instalar la extensión para capturar una pestaña |
+| [Chrome](docs/integraciones/chrome.md) | Capturar una sola pestaña, sin instalar nada o con la extensión |
 | [MCP](docs/integraciones/mcp.md) | Usar Transcriber desde Claude, Cursor y otros |
 | [API](docs/integraciones/api.md) | Usarlo desde tus scripts |
 | [Enlaces](docs/integraciones/enlaces.md) | Enlaces `transcriber://` con ajustes |

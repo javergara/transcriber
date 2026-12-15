@@ -40,7 +40,7 @@ const PAGES: [(Page, &str, &str, &str); 8] = [
     (Page::Appearance, "palette", "Apariencia", "Appearance"),
     (Page::Models, "box", "Modelos", "Models"),
     (Page::Voices, "users", "Voces", "Voices"),
-    (Page::Chrome, "globe", "Chrome", "Chrome"),
+    (Page::Chrome, "globe", "Navegador", "Browser"),
     (Page::Api, "plug", "API y MCP", "API and MCP"),
     (Page::Storage, "hard-drive", "Almacenamiento", "Storage"),
     (Page::Speed, "gauge", "Rendimiento", "Performance"),
@@ -227,10 +227,13 @@ impl SettingsWindow {
         cx.spawn(async move |this, cx| {
             while this
                 .update(cx, |this: &mut Self, cx| {
-                    (this.page == Page::Api || this.page == Page::Speed && this.load.sample()) && {
-                        cx.notify();
-                        true
-                    }
+                    (this.page == Page::Api
+                        || this.page == Page::Chrome
+                        || this.page == Page::Speed && this.load.sample())
+                        && {
+                            cx.notify();
+                            true
+                        }
                 })
                 .is_ok()
             {
@@ -958,7 +961,13 @@ impl Render for SettingsWindow {
             Page::Appearance => self.appearance.clone().into_any_element(),
             Page::Models => self.models(cx).into_any_element(),
             Page::Voices => self.voices(cx).into_any_element(),
-            Page::Chrome => card(cx).p(theme::space(4.)).child(tab_steps(cx)).into_any_element(),
+            Page::Chrome => div()
+                .flex()
+                .flex_col()
+                .gap(theme::space(4.))
+                .child(card(cx).p(theme::space(4.)).child(tab_steps(cx)))
+                .children(crate::browser::sessions(cx))
+                .into_any_element(),
             Page::Api => self.api(cx).into_any_element(),
             Page::Storage => self.storage(cx).into_any_element(),
             Page::Speed => self.speed(cx).into_any_element(),

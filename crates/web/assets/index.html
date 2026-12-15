@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Transcriber</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<header>
+  <h1 id="title">Transcriber</h1>
+  <button id="copy" class="ghost" hidden></button>
+  <button id="again" class="ghost" hidden></button>
+</header>
+<p id="note" role="alert" hidden></p>
+<main>
+  <section id="start">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>
+    <h2 id="what"></h2>
+    <p id="how"></p>
+    <button id="choose" class="primary" disabled></button>
+    <p id="keep" class="faint"></p>
+  </section>
+  <section id="words" hidden tabindex="0"></section>
+  <button id="follow" class="primary" hidden></button>
+</main>
+<footer hidden>
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <div class="bar">
+    <span id="dot"></span>
+    <span id="doing" role="status"></span>
+    <span id="time" class="faint"></span>
+    <button id="stop" class="danger"></button>
+  </div>
+</footer>
+</body>
+</html>

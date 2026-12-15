@@ -12,7 +12,7 @@ Captura lo que suena en una app concreta o en toda la Mac. El sonido se sigue oy
 pestañas a la vez; para una sola, usa la fuente siguiente.
 
 ### Pestaña de Chrome
-Se inicia desde la extensión, no desde la app. Mira [Chrome](../integraciones/chrome.md).
+Pulsa «Abrir en Chrome», elige la pestaña en la página que se abre y mira cómo aparece el texto. Los detalles, en [Chrome](../integraciones/chrome.md).
 
 ### Archivo
 Elige uno o varios (⌘O), o arrástralos a la ventana. Sirve cualquier audio o vídeo que macOS sepa abrir.

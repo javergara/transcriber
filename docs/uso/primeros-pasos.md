@@ -17,7 +17,7 @@ macOS los pide la primera vez que usas cada fuente:
 |---|---|
 | Micrófono | Micrófono |
 | App o sistema | Grabación de audio del sistema |
-| Pestaña de Chrome | Ninguno de macOS; lo gestiona [la extensión](../integraciones/chrome.md) |
+| Pestaña de Chrome | Ninguno de macOS; [Chrome](../integraciones/chrome.md) pregunta cuál cada vez |
 | Archivo o podcast | Ninguno |
 
 Si dijiste que no, cámbialo en Ajustes del Sistema › Privacidad y seguridad.

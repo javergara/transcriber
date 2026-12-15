@@ -3,7 +3,7 @@ use crate::document::{Document, Event, Sound, finish_saving};
 use crate::hub::hub;
 use crate::i18n::{fill, size, tr};
 use crate::outside::Asking;
-use crate::settings::{self, Source, new_code};
+use crate::settings::{self, Source};
 use crate::skins::{Incoming, is_skin};
 use crate::themes::is_theme_file;
 use crate::ui::appearance::offer;
@@ -17,12 +17,14 @@ use gpui_kit::component::dialog::DialogFooter;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::*;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 use transcriber_audio::apps::{self, App as AudioApp};
 use transcriber_audio::mic::{self, Microphone};
 use transcriber_audio::tab::{self, Refusal, TabRequest};
 use transcriber_engine::history::{self, Entry, Kind};
+use transcriber_web::Live;
 
 const TICK: Duration = Duration::from_millis(100);
 
@@ -48,6 +50,10 @@ pub struct Workspace {
     pub focus: FocusHandle,
     /// Tabs asking to be transcribed, once tabs are used.
     tabs: Option<Receiver<TabRequest>>,
+    /// They couldn't be, so it isn't tried over and over.
+    no_tabs: bool,
+    /// What pages in a browser follow.
+    pub in_browser: Vec<(WeakEntity<Document>, Arc<Live>)>,
     /// What programs asked to transcribe.
     pub jobs: Vec<(String, Entity<Document>)>,
     pub next_job: u64,
@@ -117,6 +123,8 @@ impl Workspace {
             narrow: false,
             focus: cx.focus_handle(),
             tabs: None,
+            no_tabs: false,
+            in_browser: vec![],
             jobs: vec![],
             next_job: 0,
             asking: None,
@@ -126,9 +134,6 @@ impl Workspace {
         };
         this.set_entries(history::list());
         this.focus.focus(window, cx);
-        if settings::get(cx).tab_code.is_some() {
-            this.serve_tabs(cx);
-        }
         if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from).filter(|p| p.is_file()) {
             this.start(Start::File { path, address: None, at: None }, window, cx);
         }
@@ -143,6 +148,8 @@ impl Workspace {
     }
 
     fn tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.serve_tabs(cx);
+        self.serve_browser(window, cx);
         if let Some(request) = self.tabs.as_ref().and_then(|t| t.try_recv().ok()) {
             self.take_tab(request, window, cx);
         }
@@ -487,39 +494,43 @@ impl Workspace {
     // ---- Chrome's tabs, and links
 
     /// Lets the Chrome extension send tabs.
-    pub fn serve_tabs(&mut self, cx: &mut Context<Self>) {
-        if self.tabs.is_some() {
+    /// Receives tabs from the extension, once it has a code.
+    fn serve_tabs(&mut self, cx: &mut Context<Self>) {
+        if self.tabs.is_some() || self.no_tabs {
             return;
         }
-        if settings::get(cx).tab_code.is_none() {
-            match new_code() {
-                Ok(code) => settings::change(cx, |s| s.tab_code = Some(code)),
-                Err(e) => return self.error = Some(e.to_string().into()),
-            }
-        }
-        match tab::serve(settings::get(cx).tab_code.clone().unwrap_or_default()) {
+        let Some(code) = settings::get(cx).tab_code.clone() else { return }; // the extension isn't used
+        match tab::serve(code) {
             Ok(tabs) => self.tabs = Some(tabs),
             Err(e) => {
+                self.no_tabs = true;
                 self.error =
                     Some(format!("{}: {e:#}", tr("No se pueden recibir pestañas", "Can't receive tabs")).into())
             }
         }
     }
 
-    fn take_tab(&mut self, request: TabRequest, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn take_tab(
+        &mut self,
+        request: TabRequest,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Entity<Document>> {
         if self.live(cx).is_some() {
-            return request.refuse(Refusal::Busy);
+            request.refuse(Refusal::Busy);
+            return None;
         }
         settings::change(cx, |s| s.source = Source::Tab);
         if !settings::get(cx).missing().is_empty() {
             request.refuse(Refusal::Models);
             cx.activate(true);
-            return self.ask_to_download(Start::Live(Source::Tab), window, cx);
+            self.ask_to_download(Start::Live(Source::Tab), window, cx);
+            return None;
         }
-        let name = if request.title.is_empty() { tr("Pestaña", "Tab").into() } else { request.title.clone() };
+        let name = if request.title.is_empty() { self.live_name(tr("Pestaña", "Tab")) } else { request.title.clone() };
         let entry = Entry::for_live(name, Kind::Tab, &settings::get(cx).model().id);
         let (capture, audio) = request.accept();
-        self.begin(entry, Sound::Tab(capture, audio), window, cx);
+        Some(self.begin(entry, Sound::Tab(capture, audio), window, cx))
     }
 
     /// Applies a link. What it names is only downloaded after asking.
@@ -533,9 +544,6 @@ impl Workspace {
         }
         let mut media = None;
         settings::change(cx, |s| media = link::read(link, s));
-        if settings::get(cx).source == Source::Tab {
-            self.serve_tabs(cx);
-        }
         if let Some((address, at)) = media {
             self.confirm_address(address, at, window, cx);
         }
@@ -560,6 +568,10 @@ impl Workspace {
         if let Some(query) = std::env::var_os("TRANSCRIBER_SEARCH") {
             self.search.update(cx, |s, cx| s.set_value(query.to_string_lossy().into_owned(), window, cx));
             self.look_up(cx);
+        }
+        // addresses of pages, for trying them in a browser
+        for _ in 0..std::env::var("TRANSCRIBER_INVITE").ok().and_then(|n| n.parse().ok()).unwrap_or(0) {
+            println!("page: {}", crate::browser::invite(cx).unwrap_or_default());
         }
         match std::env::var("TRANSCRIBER_LISTEN").ok() {
             None if self.running.is_empty() => {

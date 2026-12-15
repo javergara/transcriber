@@ -8,7 +8,16 @@ Privacidad y seguridad. El aviso de la app tiene un botón que te lleva allí.
 **macOS vuelve a pedir permisos.** Pasa al recompilar la app sin un certificado propio. Mira
 [Firma](desarrollo/compilar.md#firma).
 
-**La extensión no encuentra la app.** Abre Transcriber, elige «Pestaña» y comprueba que no haya otra copia de la app abierta.
+**La página dice que el enlace ya no sirve.** Cada enlace vale una vez y 2 minutos, y deja de servir al cerrar la app. Copia otro.
+
+**La página dice que el navegador no permite compartir pestañas.** Puede ser una norma de tu empresa. Mira
+[Si tu empresa administra el navegador](integraciones/chrome.md#si-tu-empresa-administra-el-navegador).
+
+**La página no recibe audio.** Al elegir la pestaña, deja activado «Compartir también el audio de la pestaña». No sirve elegir una
+ventana ni la pantalla entera, ni una pestaña silenciada.
+
+**La extensión no encuentra la app.** Abre Transcriber y comprueba que no haya otra copia abierta. Si Chrome no deja instalarla, usa la
+página.
 
 ## Transcripción
 

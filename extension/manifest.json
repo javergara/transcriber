@@ -3,7 +3,7 @@
   "name": "Transcriber",
   "description": "__MSG_description__",
   "default_locale": "en",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA32tPxnhPXrzPnA1Z4KAkFWOQNOBYkk3yoPk9b0kUoM7r3L5C3V6t4KBOjmh5MealxDj0tGfxnZcseuXUmKLqeZSa4nMNm7Q9XRkEYMTkcP/qHWLlxKs9pgR1gErx+jX9Z13kkkNV8sm3u0CW2iCdt1pAdL+PhwUn00VPfgvdqGDBxZhgCKO7qedLJjb8mGskDyO/bvYFYhxKQRqvtKUv2thV++JgipZamDkzFXS/pEIS6KFoUG5phP6Ke0pGTY50kVZrve4w1yP8Z1wi6uAQCl3dQ9QI9dbAo8j8bJz3Anjizr+Np+tGWu3QVFj85YXWFaiO0KnWB+7riGO8SHKyVQIDAQAB",
   "permissions": ["tabCapture", "offscreen", "storage", "activeTab"],

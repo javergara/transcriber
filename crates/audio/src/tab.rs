@@ -6,7 +6,7 @@ use crate::Resampler;
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
-use std::sync::mpsc::{Receiver, Sender, SyncSender, channel, sync_channel};
+use std::sync::mpsc::{Receiver, Sender, SyncSender, TryRecvError, channel, sync_channel};
 use std::sync::{Arc, atomic::AtomicBool, atomic::Ordering::Relaxed};
 use std::time::Duration;
 use tungstenite::handshake::server::{ErrorResponse, Request, Response};
@@ -40,7 +40,35 @@ impl Drop for TabCapture {
     }
 }
 
+/// What the app will say to a request, for whoever brings the tab's sound.
+pub struct Answer {
+    said: Receiver<Result<Sender<Vec<f32>>, Refusal>>,
+    stop: Arc<AtomicBool>,
+}
+
+impl Answer {
+    /// Where to send the sound, at 16 kHz, or why not; `None` while there's no answer.
+    pub fn now(&self) -> Option<Result<Sender<Vec<f32>>, Refusal>> {
+        match self.said.try_recv() {
+            Ok(said) => Some(said),
+            Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) => Some(Err(Refusal::Busy)),
+        }
+    }
+
+    /// The app no longer wants the sound.
+    pub fn is_over(&self) -> bool {
+        self.stop.load(Relaxed)
+    }
+}
+
 impl TabRequest {
+    pub fn new(title: String) -> (Self, Answer) {
+        let (answer, said) = sync_channel(1);
+        let stop = Arc::new(AtomicBool::new(false));
+        (Self { title, answer, stop: stop.clone() }, Answer { said, stop })
+    }
+
     /// Starts receiving the tab's audio. It ends when the tab closes, or when the capture is dropped.
     pub fn accept(self) -> (TabCapture, Receiver<Vec<f32>>) {
         let (to, audio) = channel();
@@ -109,10 +137,9 @@ fn talk(stream: TcpStream, code: &str, requests: &Sender<TabRequest>) -> Result<
         return refuse(ws, "code");
     }
     anyhow::ensure!((8_000.0..=384_000.0).contains(&hello.rate), "odd sample rate {}", hello.rate);
-    let (answer, answered) = sync_channel(1);
-    let stop = Arc::new(AtomicBool::new(false));
-    requests.send(TabRequest { title: hello.title, answer, stop: stop.clone() })?;
-    let audio = match answered.recv_timeout(ANSWER_WITHIN) {
+    let (request, answer) = TabRequest::new(hello.title);
+    requests.send(request)?;
+    let audio = match answer.said.recv_timeout(ANSWER_WITHIN) {
         Ok(Ok(audio)) => audio,
         Ok(Err(Refusal::Models)) => return refuse(ws, "models"),
         _ => return refuse(ws, "busy"),
@@ -120,7 +147,7 @@ fn talk(stream: TcpStream, code: &str, requests: &Sender<TabRequest>) -> Result<
     ws.send(Message::text("{}"))?;
     ws.get_ref().set_read_timeout(Some(Duration::from_millis(500)))?;
     let mut resampler = Resampler::new(hello.rate);
-    while !stop.load(Relaxed) {
+    while !answer.is_over() {
         match ws.read() {
             Ok(Message::Binary(bytes)) => {
                 let pcm: Vec<f32> = bytes.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect();

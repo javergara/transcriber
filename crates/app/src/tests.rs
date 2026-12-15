@@ -493,3 +493,13 @@ fn an_hour_is_as_quick_with_a_skin(cx: &mut TestAppContext) {
         println!("{skin:?}: changing to it {first:?}, then {:?} each", began.elapsed() / 50);
     }
 }
+
+#[gpui_kit::test]
+fn the_extension_is_only_used_when_asked_for(cx: &mut TestAppContext) {
+    let _turn = library();
+    let mut s = Screen::open(cx, true);
+    s.click("tab");
+    assert_eq!(s.with(|_, cx| settings::get(cx).source), Source::Tab);
+    // choosing a tab is enough for the page: nothing listens for the extension until it's unfolded
+    assert!(s.with(|_, cx| settings::get(cx).tab_code.is_none() && !crate::browser::is_on(cx)));
+}

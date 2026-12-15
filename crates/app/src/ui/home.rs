@@ -1,4 +1,5 @@
 //! The start screen: what to transcribe, and little else.
+use crate::browser;
 use crate::i18n::{fill, tr};
 use crate::settings::{self, Source};
 use crate::skins::Home;
@@ -6,8 +7,9 @@ use crate::ui::theme::{self, icon};
 use crate::workspace::{Start, Workspace};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
+use gpui_kit::component::notification::Notification;
 use gpui_kit::component::switch::Switch;
-use gpui_kit::component::{ActiveTheme, Disableable, Selectable, Sizable};
+use gpui_kit::component::{ActiveTheme, Disableable, Selectable, Sizable, WindowExt};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use std::path::PathBuf;
@@ -71,9 +73,6 @@ impl Workspace {
                     .on_click(cx.listener(move |this, _, _, cx| {
                         settings::change(cx, |s| s.source = source);
                         this.refresh_sources(cx);
-                        if source == Source::Tab {
-                            this.serve_tabs(cx);
-                        }
                     }))
             };
         let cards = div()
@@ -353,8 +352,12 @@ pub fn model_menu(cx: &App) -> impl IntoElement + use<> {
 }
 
 /// How to send a Chrome tab.
+/// Whether the other way, with the extension, is unfolded.
+#[derive(Default)]
+struct WithExtension(bool);
+impl Global for WithExtension {}
+
 pub fn tab_steps(cx: &App) -> impl IntoElement + use<> {
-    let code = settings::get(cx).tab_code.clone().unwrap_or_default();
     let step = |n: u32, text: String| {
         div()
             .flex()
@@ -362,39 +365,95 @@ pub fn tab_steps(cx: &App) -> impl IntoElement + use<> {
             .child(theme::badge(n.to_string(), cx))
             .child(div().flex_1().min_w_0().child(text))
     };
+    let shown = cx.try_global::<WithExtension>().is_some_and(|e| e.0);
+    let extension = shown.then(|| {
+        let code = settings::get(cx).tab_code.clone().unwrap_or_default();
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::space(3.))
+            .child(step(
+                1,
+                tr(
+                    "Solo la primera vez: abre chrome://extensions en Chrome, activa el «Modo de desarrollador» y arrastra allí la carpeta de la extensión.",
+                    "Only the first time: open chrome://extensions in Chrome, turn on “Developer mode” and drop the extension's folder there.",
+                )
+                .into(),
+            ))
+            .child(
+                div().pl(px(34.)).child(
+                    Button::new("show-extension")
+                        .small()
+                        .outline()
+                        .icon(icon("folder"))
+                        .label(tr("Mostrar la carpeta", "Show the folder"))
+                        .on_click(|_, _, cx| show_extension(cx)),
+                ),
+            )
+            .child(step(
+                2,
+                fill(
+                    tr(
+                        "En la pestaña que quieras, pulsa el icono de Transcriber, escribe el código {} y elige «Transcribir esta pestaña».",
+                        "In the tab you want, click Transcriber's icon, enter the code {} and choose “Transcribe this tab”.",
+                    ),
+                    code,
+                ),
+            ))
+    });
     div()
         .flex()
         .flex_col()
         .gap(theme::space(3.))
         .text_size(theme::type_size(theme::LABEL))
-        .child(step(
-            1,
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(theme::space(3.))
+                .child(
+                    Button::new("open-browser")
+                        .primary()
+                        .icon(icon("external-link"))
+                        .label(tr("Abrir en Chrome", "Open in Chrome"))
+                        .on_click(|_, window, cx| browser::open(window, cx)),
+                )
+                .child(
+                    Button::new("copy-browser")
+                        .outline()
+                        .icon(icon("link"))
+                        .label(tr("Copiar enlace", "Copy a link"))
+                        .tooltip(tr("Para abrirlo en otro perfil o navegador", "To open it in another profile or browser"))
+                        .on_click(|_, window, cx| browser::copy(window, cx)),
+                ),
+        )
+        .child(theme::note(
             tr(
-                "Solo la primera vez: abre chrome://extensions en Chrome, activa el «Modo de desarrollador» y arrastra allí la carpeta de la extensión.",
-                "Only the first time: open chrome://extensions in Chrome, turn on “Developer mode” and drop the extension's folder there.",
-            )
-            .into(),
+                "Se abre una página de esta Mac. Pulsa «Elegir una pestaña» y Chrome te preguntará cuál; deja activado compartir su audio. No hay que instalar nada.",
+                "It opens a page from this Mac. Press “Choose a tab” and Chrome will ask which; leave sharing its audio on. There's nothing to install.",
+            ),
+            cx,
         ))
         .child(
-            div().pl(px(34.)).child(
-                Button::new("show-extension")
+            div().flex().child(
+                Button::new("with-extension")
                     .small()
-                    .outline()
-                    .icon(icon("folder"))
-                    .label(tr("Mostrar la carpeta", "Show the folder"))
-                    .on_click(|_, _, cx| show_extension(cx)),
+                    .ghost()
+                    .icon(icon(if shown { "chevron-down" } else { "chevron-right" }))
+                    .label(tr("Otra forma: con la extensión", "Another way: with the extension"))
+                    .on_click(move |_, window, cx| {
+                        cx.default_global::<WithExtension>().0 = !shown;
+                        if settings::get(cx).tab_code.is_none() {
+                            match settings::new_code() {
+                                Ok(code) => settings::change(cx, |s| s.tab_code = Some(code)),
+                                Err(e) => window.push_notification(Notification::error(e.to_string()), cx),
+                            }
+                        }
+                        cx.refresh_windows();
+                    }),
             ),
         )
-        .child(step(
-            2,
-            fill(
-                tr(
-                    "En la pestaña que quieras, pulsa el icono de Transcriber, escribe el código {} y elige «Transcribir esta pestaña».",
-                    "In the tab you want, click Transcriber's icon, enter the code {} and choose “Transcribe this tab”.",
-                ),
-                code,
-            ),
-        ))
+        .children(extension)
 }
 
 /// Shows the extension's folder, to load it in Chrome.

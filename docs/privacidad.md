@@ -35,8 +35,9 @@ Nada de esto se cifra aparte: lo protege tu cuenta de macOS y FileVault, si lo u
 
 La app solo escucha en tu propia Mac (`127.0.0.1`):
 
-- **Puerto 47813, la extensión de Chrome:** acepta solo a la extensión, con su código. Se abre cuando usas esa fuente por primera
-  vez.
+- **Puerto 47815, la página para compartir una pestaña:** se abre al usarla y pide una clave de un solo uso. Solo muestra lo que se
+  transcribe desde ella.
+- **Puerto 47813, la extensión de Chrome:** solo si la usas. Acepta únicamente a la extensión, con su código.
 - **Puerto 47814, API y MCP:** apagado por defecto. Exige la clave y rechaza las peticiones de páginas web.
 
 Ningún programa puede empezar a grabar por la API sin que lo aceptes en pantalla.

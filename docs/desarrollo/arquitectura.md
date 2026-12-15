@@ -8,6 +8,7 @@
 | `crates/audio` | Micrófonos, audio de apps, pestañas, lectura de archivos y reproducción |
 | `crates/engine` | Modelos y su carpeta, reconocimiento, sesiones, historial y podcasts |
 | `crates/translate` | Puente en Swift con la traducción de Apple |
+| `crates/web` | La página para compartir una pestaña: servidor, sesiones y archivos |
 | `crates/api` | API HTTP, servidor MCP y el programa `transcriber-mcp` |
 | `crates/app` | La ventana, con GPUI |
 | `extension` | La extensión de Chrome |
@@ -32,6 +33,7 @@ Cada modelo hace una inferencia a la vez, aunque haya varias transcripciones en 
 | `workspace.rs` | Ventana principal: biblioteca, qué se muestra y qué está en curso |
 | `document.rs` | Una transcripción, con su reproductor y su guardado |
 | `hub.rs` | Descargar, añadir y cargar modelos, para todas las ventanas |
+| `browser.rs` | Abrir la página, darle los colores en uso y recibir sus pestañas |
 | `outside.rs` | Lo que piden otros programas, y el aviso de grabación |
 | `settings.rs` | Ajustes, compartidos por todas las ventanas |
 | `themes.rs` | Leer temas de gpui-kit, Base16 y Base24 |
@@ -51,6 +53,11 @@ Una skin es solo datos. Se lee entera en memoria con las mismas comprobaciones v
 
 Las rutas (`http.rs`) y las herramientas MCP (`tools.rs`) llaman a las mismas funciones de `ops.rs`. Todas las peticiones pasan por
 una sola comprobación, `door`. Las lecturas van directas al historial; lo que cambia algo se pide a la app por un canal (`Call`).
+
+## La página del navegador
+
+Un solo WebSocket lleva el sonido hacia la app y el texto hacia la página. El servidor lee la transcripción en curso de `Shared`, igual
+que la ventana, y solo envía los párrafos que cambian. Cada sesión ve únicamente lo que empezó.
 
 ## Decisiones
 

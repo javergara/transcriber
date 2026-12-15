@@ -13,6 +13,7 @@ cargo fmt --check
 | `crates/core` | Modo en vivo, cortes, hablantes, maquetación, pausas y exportación |
 | `crates/audio` | Remuestreo y el servidor de pestañas |
 | `crates/engine` | Descargas, carpeta de modelos, catálogo, historial y podcasts |
+| `crates/web/tests` | La página: claves, orígenes, sonido, texto y cierre de sesiones |
 | `crates/api/tests` | El servidor entero: seguridad, rutas y MCP por HTTP y stdio |
 | `crates/app/src/{themes,skins}.rs` | Formatos, errores con su línea y archivos hostiles |
 | `crates/app/src/ui/theme.rs` | Que todo se lea en todos los temas |
@@ -67,6 +68,7 @@ TRANSCRIBER_HOME=/tmp/prueba TRANSCRIBER_SNAPSHOT=captura.png target/release/tra
 | `TRANSCRIBER_SNAPSHOT_TALL=1000` | Alto de la ventana de ajustes |
 | `TRANSCRIBER_SNAPSHOT_DIALOG` | `podcast`, `delete` o `consent`: abre ese diálogo |
 | `TRANSCRIBER_LISTEN=demo` | Muestra una grabación simulada; no escucha nada |
+| `TRANSCRIBER_INVITE=n` | Escribe n enlaces de la página, para probarla en un navegador |
 | `TRANSCRIBER_LISTEN=n` | **Graba de verdad** el sonido del sistema y captura a los n segundos |
 | `TRANSCRIBER_LISTEN=tab` | Espera una pestaña y captura al terminar |
 
