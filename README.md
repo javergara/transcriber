@@ -9,7 +9,18 @@ App nativa de macOS que transcribe en tu Mac, sin enviar el audio a ningún serv
 - **Aspecto:** temas y skins que cualquiera puede crear, en formatos que ya usan otras apps.
 - **Integraciones:** servidor MCP para Claude y otros, y una API para tus scripts.
 
-## Empezar
+## Descargar
+
+**[Descargar Transcriber para macOS](https://github.com/mavalderrama/transcriber/releases/latest/download/Transcriber.zip)**
+(unos 31 MB). Necesita macOS 26 o posterior y un Mac con Apple Silicon.
+
+1. Abre el zip y mueve `Transcriber.app` a Aplicaciones.
+2. Intenta abrirla. macOS la bloqueará porque no está notarizada por Apple.
+3. Ve a Ajustes del Sistema › Privacidad y seguridad y pulsa «Abrir igualmente».
+
+Todas las versiones están en [Releases](https://github.com/mavalderrama/transcriber/releases).
+
+## Compilar
 
 ```sh
 brew install rustup cmake
