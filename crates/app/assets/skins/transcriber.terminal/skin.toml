@@ -1,0 +1,19 @@
+# Solo tiene tema oscuro: la app se ve así siempre, sea cual sea el modo del sistema.
+id = "transcriber.terminal"
+name = "Terminal"
+version = "1.0.0"
+author = "Transcriber"
+description = "Oscura, de ancho fijo y compacta"
+
+[theme]
+dark_name = "Terminal"
+
+[transcript]
+font_family = "Menlo"
+
+[ui]
+density = "compact"
+wave = "solid"
+home = "list"
+player_position = "top"
+speaker_label = "bar"

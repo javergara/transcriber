@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>es</string>
+	<key>CFBundleExecutable</key><string>Transcriber</string>
+	<key>CFBundleIdentifier</key><string>local.transcriber</string>
+	<key>CFBundleName</key><string>Transcriber</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.2.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>26.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+	<key>CFBundleURLTypes</key>
+	<array><dict>
+		<key>CFBundleURLName</key><string>local.transcriber</string>
+		<key>CFBundleURLSchemes</key><array><string>transcriber</string></array>
+	</dict></array>
+	<key>UTExportedTypeDeclarations</key>
+	<array><dict>
+		<key>UTTypeIdentifier</key><string>local.transcriber.skin</string>
+		<key>UTTypeDescription</key><string>Transcriber skin</string>
+		<key>UTTypeConformsTo</key><array><string>public.data</string></array>
+		<key>UTTypeTagSpecification</key>
+		<dict><key>public.filename-extension</key><array><string>transcriberskin</string></array></dict>
+	</dict></array>
+	<key>CFBundleDocumentTypes</key>
+	<array><dict>
+		<key>CFBundleTypeName</key><string>Transcriber skin</string>
+		<key>CFBundleTypeRole</key><string>Editor</string>
+		<key>LSHandlerRank</key><string>Owner</string>
+		<key>LSItemContentTypes</key><array><string>local.transcriber.skin</string></array>
+	</dict></array>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSMicrophoneUsageDescription</key><string>Transcriber listens to the microphone to transcribe it on this Mac.</string>
+	<key>NSAudioCaptureUsageDescription</key><string>Transcriber listens to other apps' audio to transcribe it on this Mac.</string>
+</dict>
+</plist>

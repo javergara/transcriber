@@ -1,0 +1,73 @@
+{
+  "$schema": "https://github.com/longbridge/gpui-kit/raw/refs/heads/main/.theme-schema.json",
+  "name": "Alto contraste",
+  "author": "Transcriber",
+  "themes": [
+    {
+      "name": "Alto contraste claro",
+      "mode": "light",
+      "radius": 2,
+      "colors": {
+        "background": "#ffffff",
+        "foreground": "#000000",
+        "muted.background": "#ffffff",
+        "muted.foreground": "#262626",
+        "border": "#000000",
+        "input.border": "#000000",
+        "primary.background": "#0037a6",
+        "primary.hover.background": "#002a80",
+        "primary.foreground": "#ffffff",
+        "secondary.background": "#ffffff",
+        "secondary.hover.background": "#e6e6e6",
+        "secondary.active.background": "#e6e6e6",
+        "secondary.foreground": "#000000",
+        "accent.background": "#e6e6e6",
+        "accent.foreground": "#000000",
+        "list.active.background": "#ffe46b",
+        "popover.background": "#ffffff",
+        "danger.background": "#a30000",
+        "switch.background": "#26262680",
+        "selection.background": "#0037a640",
+        "base.red": "#a30000",
+        "base.green": "#005218",
+        "base.blue": "#0037a6",
+        "base.yellow": "#6b4200",
+        "base.magenta": "#75006b",
+        "base.cyan": "#00504f"
+      }
+    },
+    {
+      "name": "Alto contraste oscuro",
+      "mode": "dark",
+      "radius": 2,
+      "colors": {
+        "background": "#000000",
+        "foreground": "#ffffff",
+        "muted.background": "#000000",
+        "muted.foreground": "#e0e0e0",
+        "border": "#ffffff",
+        "input.border": "#ffffff",
+        "primary.background": "#ffd60a",
+        "primary.hover.background": "#ffe45c",
+        "primary.foreground": "#000000",
+        "secondary.background": "#000000",
+        "secondary.hover.background": "#2b2b2b",
+        "secondary.active.background": "#2b2b2b",
+        "secondary.foreground": "#ffffff",
+        "accent.background": "#2b2b2b",
+        "accent.foreground": "#ffffff",
+        "list.active.background": "#003a75",
+        "popover.background": "#000000",
+        "danger.background": "#ff6b61",
+        "switch.background": "#e0e0e080",
+        "selection.background": "#ffd60a40",
+        "base.red": "#ff6b61",
+        "base.green": "#6dff8f",
+        "base.blue": "#7cc4ff",
+        "base.yellow": "#ffd60a",
+        "base.magenta": "#ff9df5",
+        "base.cyan": "#6ff3ee"
+      }
+    }
+  ]
+}

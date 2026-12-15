@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Transcriber escucha el micrófono para transcribirlo en esta Mac.";
+"NSAudioCaptureUsageDescription" = "Transcriber escucha el audio de otras apps para transcribirlo en esta Mac.";

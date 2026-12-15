@@ -1,0 +1,13 @@
+# Para ver mejor: bordes marcados, sin grises claros, y los hablantes sobre una etiqueta.
+id = "transcriber.contraste"
+name = "Alto contraste"
+version = "1.0.0"
+author = "Transcriber"
+description = "Bordes marcados y textos muy nítidos"
+
+[theme]
+light_name = "Alto contraste claro"
+dark_name = "Alto contraste oscuro"
+
+[ui]
+speaker_label = "pill"

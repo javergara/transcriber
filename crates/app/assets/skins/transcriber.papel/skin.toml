@@ -1,0 +1,18 @@
+# Cálida y con serifa, para leer con calma.
+id = "transcriber.papel"
+name = "Papel"
+version = "1.0.0"
+author = "Transcriber"
+description = "Cálida y con serifa, para leer con calma"
+
+[theme]
+light_name = "Papel"
+dark_name = "Papel de noche"
+
+[transcript]
+font_family = "Charter"
+
+[ui]
+density = "spacious"
+wave = "line"
+home = "list"

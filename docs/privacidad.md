@@ -1,0 +1,46 @@
+# Privacidad y almacenamiento
+
+## Qué sale de tu Mac
+
+El audio y las transcripciones se procesan en tu Mac, y la app no tiene telemetría. Solo usa internet cuando tú:
+
+| Acción | Con quién conecta |
+|---|---|
+| Descargas o buscas un modelo | Hugging Face |
+| Buscas un podcast | El directorio de Apple y el servidor del podcast |
+| Añades una skin o un tema desde un enlace | El sitio que indiques, como GitHub |
+| Descargas un idioma de traducción | Apple, a través de macOS |
+
+**Excepción importante:** si conectas un LLM en la nube por [MCP](integraciones/mcp.md), como Claude, lo que lea de tus
+transcripciones va a su proveedor.
+
+## Qué se guarda
+
+En `~/Library/Application Support/Transcriber`:
+
+| Elemento | Contenido |
+|---|---|
+| `models/` | Modelos, salvo que elijas otra carpeta |
+| `models.json` | La carpeta elegida y los modelos que añadiste |
+| `history/` | Transcripciones y grabaciones (`.json`, `.txt`, `.wav`) |
+| `podcasts/` | Episodios descargados |
+| `voices.json` | Voces con nombre |
+| `themes/`, `skins/` | Temas y skins que añadas o crees |
+| `settings.json` | Ajustes |
+| `api-key` | Clave de la API; solo la puede leer tu usuario |
+
+Nada de esto se cifra aparte: lo protege tu cuenta de macOS y FileVault, si lo usas.
+
+## Quién puede entrar
+
+La app solo escucha en tu propia Mac (`127.0.0.1`):
+
+- **Puerto 47813, la extensión de Chrome:** acepta solo a la extensión, con su código. Se abre cuando usas esa fuente por primera
+  vez.
+- **Puerto 47814, API y MCP:** apagado por defecto. Exige la clave y rechaza las peticiones de páginas web.
+
+Ningún programa puede empezar a grabar por la API sin que lo aceptes en pantalla.
+
+## Borrarlo todo
+
+Sal de la app y borra la carpeta anterior. Si elegiste otra carpeta de modelos, bórrala también.

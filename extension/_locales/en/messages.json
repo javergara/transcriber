@@ -1,0 +1,35 @@
+{
+  "description": {
+    "message": "Sends one tab's sound to the Transcriber app on this Mac."
+  },
+  "start": {
+    "message": "Transcribe this tab"
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "code": {
+    "message": "Code shown in Transcriber"
+  },
+  "active": {
+    "message": "Transcribing: $1"
+  },
+  "connecting": {
+    "message": "Connecting…"
+  },
+  "error_offline": {
+    "message": "Transcriber isn't reachable. Open the app and choose “Tab”."
+  },
+  "error_code": {
+    "message": "That code isn't right. Copy it again from Transcriber."
+  },
+  "error_busy": {
+    "message": "Transcriber is busy with another transcription."
+  },
+  "error_models": {
+    "message": "Transcriber needs its models first. Download them in the app."
+  },
+  "error_capture": {
+    "message": "This tab's sound can't be captured."
+  }
+}

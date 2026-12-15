@@ -1,0 +1,24 @@
+Transcriber
+
+Licensed under the Apache License 2.0 (see LICENSE). It includes or uses:
+
+- Earshot (https://github.com/rjwittams/earshot), Apache 2.0. crates/core ports its live mode, long-recording
+  splitting, decode guard, voice filterbank, speaker grouping and subtitle cues from TypeScript to Rust, with changes.
+- transcribe.cpp (https://github.com/handy-computer/transcribe.cpp), MIT.
+- ONNX Runtime (https://github.com/microsoft/onnxruntime), MIT.
+- Icons from Lucide (https://lucide.dev), ISC.
+- GPUI (https://gpui.rs) and GPUI Kit (https://github.com/longbridge/gpui-kit), Apache 2.0.
+
+The themes in crates/app/assets/themes, other than transcriber.json, come unchanged from GPUI Kit (Apache 2.0, revision
+ce736a725c5b86307518b937fb46d375e2a373e5). They adapt palettes by others, such as Catppuccin, Gruvbox, Solarized and Tokyo
+Night, which keep their own names and authorship.
+
+The way skins name themes, change single values and are published follows herdr (https://github.com/herdrdev/herdr). No code
+of it is used.
+
+The benchmark's clip (crates/app/assets/bench.wav) is from FLEURS (https://huggingface.co/datasets/google/fleurs), CC BY 4.0.
+
+Models, downloaded when first needed:
+
+- Cohere Transcribe 2.0 and 2.0 Nano, by Cohere and Cohere Labs, Apache 2.0, converted to GGUF by handy-computer.
+- WeSpeaker ResNet34-LM (https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), CC BY 4.0.

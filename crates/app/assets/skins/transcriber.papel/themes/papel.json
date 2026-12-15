@@ -1,0 +1,73 @@
+{
+  "$schema": "https://github.com/longbridge/gpui-kit/raw/refs/heads/main/.theme-schema.json",
+  "name": "Papel",
+  "author": "Transcriber",
+  "themes": [
+    {
+      "name": "Papel",
+      "mode": "light",
+      "radius": 4,
+      "colors": {
+        "background": "#fbf6ea",
+        "foreground": "#2e2720",
+        "muted.background": "#f2ead8",
+        "muted.foreground": "#6b5f4f",
+        "border": "#e0d4bc",
+        "input.border": "#e0d4bc",
+        "primary.background": "#8a4b2a",
+        "primary.hover.background": "#743d20",
+        "primary.foreground": "#fffaf0",
+        "secondary.background": "#f2ead8",
+        "secondary.hover.background": "#ebe0c9",
+        "secondary.active.background": "#ebe0c9",
+        "secondary.foreground": "#2e2720",
+        "accent.background": "#ebe0c9",
+        "accent.foreground": "#2e2720",
+        "list.active.background": "#ecdcc0",
+        "popover.background": "#fbf6ea",
+        "danger.background": "#b3372a",
+        "switch.background": "#6b5f4f80",
+        "selection.background": "#8a4b2a40",
+        "base.red": "#b3372a",
+        "base.green": "#4f6b2f",
+        "base.blue": "#2f5f7a",
+        "base.yellow": "#8a6414",
+        "base.magenta": "#7d4468",
+        "base.cyan": "#2f6b62"
+      }
+    },
+    {
+      "name": "Papel de noche",
+      "mode": "dark",
+      "radius": 4,
+      "colors": {
+        "background": "#221d18",
+        "foreground": "#efe6d6",
+        "muted.background": "#2c2620",
+        "muted.foreground": "#b5a78f",
+        "border": "#443a30",
+        "input.border": "#443a30",
+        "primary.background": "#b8703f",
+        "primary.hover.background": "#c88050",
+        "primary.foreground": "#1a120c",
+        "secondary.background": "#2c2620",
+        "secondary.hover.background": "#3a3128",
+        "secondary.active.background": "#3a3128",
+        "secondary.foreground": "#efe6d6",
+        "accent.background": "#3a3128",
+        "accent.foreground": "#efe6d6",
+        "list.active.background": "#4a3a2a",
+        "popover.background": "#221d18",
+        "danger.background": "#d2574a",
+        "switch.background": "#b5a78f80",
+        "selection.background": "#b8703f40",
+        "base.red": "#d2574a",
+        "base.green": "#a3b878",
+        "base.blue": "#8fb8cf",
+        "base.yellow": "#d9b25f",
+        "base.magenta": "#cf9dbd",
+        "base.cyan": "#8cc2b5"
+      }
+    }
+  ]
+}

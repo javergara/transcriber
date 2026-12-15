@@ -1,0 +1,1526 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manifest",
+  "description": "A Transcriber skin: https://github.com/topics/transcriber-skin",
+  "type": "object",
+  "properties": {
+    "id": {
+      "description": "Tells it from any other, such as `ana.papel`: lowercase letters, digits, dots, dashes and underscores.",
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "min_transcriber_version": {
+      "description": "The oldest version of Transcriber it works with.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "author": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "theme": {
+      "$ref": "#/$defs/ThemePart"
+    },
+    "transcript": {
+      "$ref": "#/$defs/TranscriptPart"
+    },
+    "ui": {
+      "$ref": "#/$defs/Ui"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "version"
+  ],
+  "$defs": {
+    "ThemePart": {
+      "description": "The themes it starts from, and what it changes in them.",
+      "type": "object",
+      "properties": {
+        "light_name": {
+          "description": "The theme for the light appearance, by name: one of the skin's own, one built in, or one the user has.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dark_name": {
+          "description": "The theme for the dark appearance. With only one of the two, that appearance is always used.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "custom": {
+          "description": "Values changed in the theme, by their name in gpui-kit's themes. Those in `light` and `dark` are for just one\nappearance.",
+          "type": "object",
+          "properties": {
+            "accent.background": {
+              "type": "string"
+            },
+            "accent.foreground": {
+              "type": "string"
+            },
+            "accordion.background": {
+              "type": "string"
+            },
+            "background": {
+              "type": "string"
+            },
+            "base.blue": {
+              "type": "string"
+            },
+            "base.blue.light": {
+              "type": "string"
+            },
+            "base.cyan": {
+              "type": "string"
+            },
+            "base.cyan.light": {
+              "type": "string"
+            },
+            "base.green": {
+              "type": "string"
+            },
+            "base.green.light": {
+              "type": "string"
+            },
+            "base.magenta": {
+              "type": "string"
+            },
+            "base.magenta.light": {
+              "type": "string"
+            },
+            "base.red": {
+              "type": "string"
+            },
+            "base.red.light": {
+              "type": "string"
+            },
+            "base.yellow": {
+              "type": "string"
+            },
+            "base.yellow.light": {
+              "type": "string"
+            },
+            "border": {
+              "type": "string"
+            },
+            "button.active.background": {
+              "type": "string"
+            },
+            "button.background": {
+              "type": "string"
+            },
+            "button.danger.active.background": {
+              "type": "string"
+            },
+            "button.danger.background": {
+              "type": "string"
+            },
+            "button.danger.foreground": {
+              "type": "string"
+            },
+            "button.danger.hover.background": {
+              "type": "string"
+            },
+            "button.foreground": {
+              "type": "string"
+            },
+            "button.hover.background": {
+              "type": "string"
+            },
+            "button.info.active.background": {
+              "type": "string"
+            },
+            "button.info.background": {
+              "type": "string"
+            },
+            "button.info.foreground": {
+              "type": "string"
+            },
+            "button.info.hover.background": {
+              "type": "string"
+            },
+            "button.primary.active.background": {
+              "type": "string"
+            },
+            "button.primary.background": {
+              "type": "string"
+            },
+            "button.primary.foreground": {
+              "type": "string"
+            },
+            "button.primary.hover.background": {
+              "type": "string"
+            },
+            "button.secondary.active.background": {
+              "type": "string"
+            },
+            "button.secondary.background": {
+              "type": "string"
+            },
+            "button.secondary.foreground": {
+              "type": "string"
+            },
+            "button.secondary.hover.background": {
+              "type": "string"
+            },
+            "button.success.active.background": {
+              "type": "string"
+            },
+            "button.success.background": {
+              "type": "string"
+            },
+            "button.success.foreground": {
+              "type": "string"
+            },
+            "button.success.hover.background": {
+              "type": "string"
+            },
+            "button.warning.active.background": {
+              "type": "string"
+            },
+            "button.warning.background": {
+              "type": "string"
+            },
+            "button.warning.foreground": {
+              "type": "string"
+            },
+            "button.warning.hover.background": {
+              "type": "string"
+            },
+            "caret": {
+              "type": "string"
+            },
+            "chart.1": {
+              "type": "string"
+            },
+            "chart.2": {
+              "type": "string"
+            },
+            "chart.3": {
+              "type": "string"
+            },
+            "chart.4": {
+              "type": "string"
+            },
+            "chart.5": {
+              "type": "string"
+            },
+            "chart.bearish": {
+              "type": "string"
+            },
+            "chart.bullish": {
+              "type": "string"
+            },
+            "chart.grid": {
+              "type": "string"
+            },
+            "danger.active.background": {
+              "type": "string"
+            },
+            "danger.background": {
+              "type": "string"
+            },
+            "danger.foreground": {
+              "type": "string"
+            },
+            "danger.hover.background": {
+              "type": "string"
+            },
+            "description_list.label.background": {
+              "type": "string"
+            },
+            "description_list.label.foreground": {
+              "type": "string"
+            },
+            "drag.border": {
+              "type": "string"
+            },
+            "drop_target.background": {
+              "type": "string"
+            },
+            "foreground": {
+              "type": "string"
+            },
+            "group_box.background": {
+              "type": "string"
+            },
+            "group_box.foreground": {
+              "type": "string"
+            },
+            "group_box.title.foreground": {
+              "type": "string"
+            },
+            "info.active.background": {
+              "type": "string"
+            },
+            "info.background": {
+              "type": "string"
+            },
+            "info.foreground": {
+              "type": "string"
+            },
+            "info.hover.background": {
+              "type": "string"
+            },
+            "input.border": {
+              "type": "string"
+            },
+            "link": {
+              "type": "string"
+            },
+            "link.active": {
+              "type": "string"
+            },
+            "link.hover": {
+              "type": "string"
+            },
+            "list.active.background": {
+              "type": "string"
+            },
+            "list.active.border": {
+              "type": "string"
+            },
+            "list.background": {
+              "type": "string"
+            },
+            "list.even.background": {
+              "type": "string"
+            },
+            "list.head.background": {
+              "type": "string"
+            },
+            "list.highlight.foreground": {
+              "type": "string"
+            },
+            "list.hover.background": {
+              "type": "string"
+            },
+            "muted.background": {
+              "type": "string"
+            },
+            "muted.foreground": {
+              "type": "string"
+            },
+            "overlay": {
+              "type": "string"
+            },
+            "popover.background": {
+              "type": "string"
+            },
+            "popover.foreground": {
+              "type": "string"
+            },
+            "primary.active.background": {
+              "type": "string"
+            },
+            "primary.background": {
+              "type": "string"
+            },
+            "primary.foreground": {
+              "type": "string"
+            },
+            "primary.hover.background": {
+              "type": "string"
+            },
+            "progress.bar.background": {
+              "type": "string"
+            },
+            "ring": {
+              "type": "string"
+            },
+            "scrollbar.background": {
+              "type": "string"
+            },
+            "scrollbar.thumb.background": {
+              "type": "string"
+            },
+            "scrollbar.thumb.hover.background": {
+              "type": "string"
+            },
+            "secondary.active.background": {
+              "type": "string"
+            },
+            "secondary.background": {
+              "type": "string"
+            },
+            "secondary.foreground": {
+              "type": "string"
+            },
+            "secondary.hover.background": {
+              "type": "string"
+            },
+            "selection.background": {
+              "type": "string"
+            },
+            "sidebar.accent.background": {
+              "type": "string"
+            },
+            "sidebar.accent.foreground": {
+              "type": "string"
+            },
+            "sidebar.background": {
+              "type": "string"
+            },
+            "sidebar.border": {
+              "type": "string"
+            },
+            "sidebar.foreground": {
+              "type": "string"
+            },
+            "sidebar.primary.background": {
+              "type": "string"
+            },
+            "sidebar.primary.foreground": {
+              "type": "string"
+            },
+            "skeleton.background": {
+              "type": "string"
+            },
+            "slider.background": {
+              "type": "string"
+            },
+            "slider.thumb.background": {
+              "type": "string"
+            },
+            "status_bar.background": {
+              "type": "string"
+            },
+            "status_bar.border": {
+              "type": "string"
+            },
+            "success.active.background": {
+              "type": "string"
+            },
+            "success.background": {
+              "type": "string"
+            },
+            "success.foreground": {
+              "type": "string"
+            },
+            "success.hover.background": {
+              "type": "string"
+            },
+            "switch.background": {
+              "type": "string"
+            },
+            "switch.thumb.background": {
+              "type": "string"
+            },
+            "tab.active.background": {
+              "type": "string"
+            },
+            "tab.active.foreground": {
+              "type": "string"
+            },
+            "tab.background": {
+              "type": "string"
+            },
+            "tab.foreground": {
+              "type": "string"
+            },
+            "tab_bar.background": {
+              "type": "string"
+            },
+            "tab_bar.segmented.background": {
+              "type": "string"
+            },
+            "table.active.background": {
+              "type": "string"
+            },
+            "table.active.border": {
+              "type": "string"
+            },
+            "table.background": {
+              "type": "string"
+            },
+            "table.even.background": {
+              "type": "string"
+            },
+            "table.foot.background": {
+              "type": "string"
+            },
+            "table.foot.foreground": {
+              "type": "string"
+            },
+            "table.head.background": {
+              "type": "string"
+            },
+            "table.head.foreground": {
+              "type": "string"
+            },
+            "table.hover.background": {
+              "type": "string"
+            },
+            "table.row.border": {
+              "type": "string"
+            },
+            "title_bar.background": {
+              "type": "string"
+            },
+            "title_bar.border": {
+              "type": "string"
+            },
+            "warning.active.background": {
+              "type": "string"
+            },
+            "warning.background": {
+              "type": "string"
+            },
+            "warning.foreground": {
+              "type": "string"
+            },
+            "warning.hover.background": {
+              "type": "string"
+            },
+            "window.border": {
+              "type": "string"
+            },
+            "font.family": {
+              "type": "string"
+            },
+            "font.size": {
+              "type": "number"
+            },
+            "radius": {
+              "type": "integer"
+            },
+            "radius.lg": {
+              "type": "integer"
+            },
+            "shadow": {
+              "type": "boolean"
+            },
+            "light": {
+              "type": "object",
+              "properties": {
+                "accent.background": {
+                  "type": "string"
+                },
+                "accent.foreground": {
+                  "type": "string"
+                },
+                "accordion.background": {
+                  "type": "string"
+                },
+                "background": {
+                  "type": "string"
+                },
+                "base.blue": {
+                  "type": "string"
+                },
+                "base.blue.light": {
+                  "type": "string"
+                },
+                "base.cyan": {
+                  "type": "string"
+                },
+                "base.cyan.light": {
+                  "type": "string"
+                },
+                "base.green": {
+                  "type": "string"
+                },
+                "base.green.light": {
+                  "type": "string"
+                },
+                "base.magenta": {
+                  "type": "string"
+                },
+                "base.magenta.light": {
+                  "type": "string"
+                },
+                "base.red": {
+                  "type": "string"
+                },
+                "base.red.light": {
+                  "type": "string"
+                },
+                "base.yellow": {
+                  "type": "string"
+                },
+                "base.yellow.light": {
+                  "type": "string"
+                },
+                "border": {
+                  "type": "string"
+                },
+                "button.active.background": {
+                  "type": "string"
+                },
+                "button.background": {
+                  "type": "string"
+                },
+                "button.danger.active.background": {
+                  "type": "string"
+                },
+                "button.danger.background": {
+                  "type": "string"
+                },
+                "button.danger.foreground": {
+                  "type": "string"
+                },
+                "button.danger.hover.background": {
+                  "type": "string"
+                },
+                "button.foreground": {
+                  "type": "string"
+                },
+                "button.hover.background": {
+                  "type": "string"
+                },
+                "button.info.active.background": {
+                  "type": "string"
+                },
+                "button.info.background": {
+                  "type": "string"
+                },
+                "button.info.foreground": {
+                  "type": "string"
+                },
+                "button.info.hover.background": {
+                  "type": "string"
+                },
+                "button.primary.active.background": {
+                  "type": "string"
+                },
+                "button.primary.background": {
+                  "type": "string"
+                },
+                "button.primary.foreground": {
+                  "type": "string"
+                },
+                "button.primary.hover.background": {
+                  "type": "string"
+                },
+                "button.secondary.active.background": {
+                  "type": "string"
+                },
+                "button.secondary.background": {
+                  "type": "string"
+                },
+                "button.secondary.foreground": {
+                  "type": "string"
+                },
+                "button.secondary.hover.background": {
+                  "type": "string"
+                },
+                "button.success.active.background": {
+                  "type": "string"
+                },
+                "button.success.background": {
+                  "type": "string"
+                },
+                "button.success.foreground": {
+                  "type": "string"
+                },
+                "button.success.hover.background": {
+                  "type": "string"
+                },
+                "button.warning.active.background": {
+                  "type": "string"
+                },
+                "button.warning.background": {
+                  "type": "string"
+                },
+                "button.warning.foreground": {
+                  "type": "string"
+                },
+                "button.warning.hover.background": {
+                  "type": "string"
+                },
+                "caret": {
+                  "type": "string"
+                },
+                "chart.1": {
+                  "type": "string"
+                },
+                "chart.2": {
+                  "type": "string"
+                },
+                "chart.3": {
+                  "type": "string"
+                },
+                "chart.4": {
+                  "type": "string"
+                },
+                "chart.5": {
+                  "type": "string"
+                },
+                "chart.bearish": {
+                  "type": "string"
+                },
+                "chart.bullish": {
+                  "type": "string"
+                },
+                "chart.grid": {
+                  "type": "string"
+                },
+                "danger.active.background": {
+                  "type": "string"
+                },
+                "danger.background": {
+                  "type": "string"
+                },
+                "danger.foreground": {
+                  "type": "string"
+                },
+                "danger.hover.background": {
+                  "type": "string"
+                },
+                "description_list.label.background": {
+                  "type": "string"
+                },
+                "description_list.label.foreground": {
+                  "type": "string"
+                },
+                "drag.border": {
+                  "type": "string"
+                },
+                "drop_target.background": {
+                  "type": "string"
+                },
+                "foreground": {
+                  "type": "string"
+                },
+                "group_box.background": {
+                  "type": "string"
+                },
+                "group_box.foreground": {
+                  "type": "string"
+                },
+                "group_box.title.foreground": {
+                  "type": "string"
+                },
+                "info.active.background": {
+                  "type": "string"
+                },
+                "info.background": {
+                  "type": "string"
+                },
+                "info.foreground": {
+                  "type": "string"
+                },
+                "info.hover.background": {
+                  "type": "string"
+                },
+                "input.border": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "link.active": {
+                  "type": "string"
+                },
+                "link.hover": {
+                  "type": "string"
+                },
+                "list.active.background": {
+                  "type": "string"
+                },
+                "list.active.border": {
+                  "type": "string"
+                },
+                "list.background": {
+                  "type": "string"
+                },
+                "list.even.background": {
+                  "type": "string"
+                },
+                "list.head.background": {
+                  "type": "string"
+                },
+                "list.highlight.foreground": {
+                  "type": "string"
+                },
+                "list.hover.background": {
+                  "type": "string"
+                },
+                "muted.background": {
+                  "type": "string"
+                },
+                "muted.foreground": {
+                  "type": "string"
+                },
+                "overlay": {
+                  "type": "string"
+                },
+                "popover.background": {
+                  "type": "string"
+                },
+                "popover.foreground": {
+                  "type": "string"
+                },
+                "primary.active.background": {
+                  "type": "string"
+                },
+                "primary.background": {
+                  "type": "string"
+                },
+                "primary.foreground": {
+                  "type": "string"
+                },
+                "primary.hover.background": {
+                  "type": "string"
+                },
+                "progress.bar.background": {
+                  "type": "string"
+                },
+                "ring": {
+                  "type": "string"
+                },
+                "scrollbar.background": {
+                  "type": "string"
+                },
+                "scrollbar.thumb.background": {
+                  "type": "string"
+                },
+                "scrollbar.thumb.hover.background": {
+                  "type": "string"
+                },
+                "secondary.active.background": {
+                  "type": "string"
+                },
+                "secondary.background": {
+                  "type": "string"
+                },
+                "secondary.foreground": {
+                  "type": "string"
+                },
+                "secondary.hover.background": {
+                  "type": "string"
+                },
+                "selection.background": {
+                  "type": "string"
+                },
+                "sidebar.accent.background": {
+                  "type": "string"
+                },
+                "sidebar.accent.foreground": {
+                  "type": "string"
+                },
+                "sidebar.background": {
+                  "type": "string"
+                },
+                "sidebar.border": {
+                  "type": "string"
+                },
+                "sidebar.foreground": {
+                  "type": "string"
+                },
+                "sidebar.primary.background": {
+                  "type": "string"
+                },
+                "sidebar.primary.foreground": {
+                  "type": "string"
+                },
+                "skeleton.background": {
+                  "type": "string"
+                },
+                "slider.background": {
+                  "type": "string"
+                },
+                "slider.thumb.background": {
+                  "type": "string"
+                },
+                "status_bar.background": {
+                  "type": "string"
+                },
+                "status_bar.border": {
+                  "type": "string"
+                },
+                "success.active.background": {
+                  "type": "string"
+                },
+                "success.background": {
+                  "type": "string"
+                },
+                "success.foreground": {
+                  "type": "string"
+                },
+                "success.hover.background": {
+                  "type": "string"
+                },
+                "switch.background": {
+                  "type": "string"
+                },
+                "switch.thumb.background": {
+                  "type": "string"
+                },
+                "tab.active.background": {
+                  "type": "string"
+                },
+                "tab.active.foreground": {
+                  "type": "string"
+                },
+                "tab.background": {
+                  "type": "string"
+                },
+                "tab.foreground": {
+                  "type": "string"
+                },
+                "tab_bar.background": {
+                  "type": "string"
+                },
+                "tab_bar.segmented.background": {
+                  "type": "string"
+                },
+                "table.active.background": {
+                  "type": "string"
+                },
+                "table.active.border": {
+                  "type": "string"
+                },
+                "table.background": {
+                  "type": "string"
+                },
+                "table.even.background": {
+                  "type": "string"
+                },
+                "table.foot.background": {
+                  "type": "string"
+                },
+                "table.foot.foreground": {
+                  "type": "string"
+                },
+                "table.head.background": {
+                  "type": "string"
+                },
+                "table.head.foreground": {
+                  "type": "string"
+                },
+                "table.hover.background": {
+                  "type": "string"
+                },
+                "table.row.border": {
+                  "type": "string"
+                },
+                "title_bar.background": {
+                  "type": "string"
+                },
+                "title_bar.border": {
+                  "type": "string"
+                },
+                "warning.active.background": {
+                  "type": "string"
+                },
+                "warning.background": {
+                  "type": "string"
+                },
+                "warning.foreground": {
+                  "type": "string"
+                },
+                "warning.hover.background": {
+                  "type": "string"
+                },
+                "window.border": {
+                  "type": "string"
+                },
+                "font.family": {
+                  "type": "string"
+                },
+                "font.size": {
+                  "type": "number"
+                },
+                "radius": {
+                  "type": "integer"
+                },
+                "radius.lg": {
+                  "type": "integer"
+                },
+                "shadow": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "dark": {
+              "type": "object",
+              "properties": {
+                "accent.background": {
+                  "type": "string"
+                },
+                "accent.foreground": {
+                  "type": "string"
+                },
+                "accordion.background": {
+                  "type": "string"
+                },
+                "background": {
+                  "type": "string"
+                },
+                "base.blue": {
+                  "type": "string"
+                },
+                "base.blue.light": {
+                  "type": "string"
+                },
+                "base.cyan": {
+                  "type": "string"
+                },
+                "base.cyan.light": {
+                  "type": "string"
+                },
+                "base.green": {
+                  "type": "string"
+                },
+                "base.green.light": {
+                  "type": "string"
+                },
+                "base.magenta": {
+                  "type": "string"
+                },
+                "base.magenta.light": {
+                  "type": "string"
+                },
+                "base.red": {
+                  "type": "string"
+                },
+                "base.red.light": {
+                  "type": "string"
+                },
+                "base.yellow": {
+                  "type": "string"
+                },
+                "base.yellow.light": {
+                  "type": "string"
+                },
+                "border": {
+                  "type": "string"
+                },
+                "button.active.background": {
+                  "type": "string"
+                },
+                "button.background": {
+                  "type": "string"
+                },
+                "button.danger.active.background": {
+                  "type": "string"
+                },
+                "button.danger.background": {
+                  "type": "string"
+                },
+                "button.danger.foreground": {
+                  "type": "string"
+                },
+                "button.danger.hover.background": {
+                  "type": "string"
+                },
+                "button.foreground": {
+                  "type": "string"
+                },
+                "button.hover.background": {
+                  "type": "string"
+                },
+                "button.info.active.background": {
+                  "type": "string"
+                },
+                "button.info.background": {
+                  "type": "string"
+                },
+                "button.info.foreground": {
+                  "type": "string"
+                },
+                "button.info.hover.background": {
+                  "type": "string"
+                },
+                "button.primary.active.background": {
+                  "type": "string"
+                },
+                "button.primary.background": {
+                  "type": "string"
+                },
+                "button.primary.foreground": {
+                  "type": "string"
+                },
+                "button.primary.hover.background": {
+                  "type": "string"
+                },
+                "button.secondary.active.background": {
+                  "type": "string"
+                },
+                "button.secondary.background": {
+                  "type": "string"
+                },
+                "button.secondary.foreground": {
+                  "type": "string"
+                },
+                "button.secondary.hover.background": {
+                  "type": "string"
+                },
+                "button.success.active.background": {
+                  "type": "string"
+                },
+                "button.success.background": {
+                  "type": "string"
+                },
+                "button.success.foreground": {
+                  "type": "string"
+                },
+                "button.success.hover.background": {
+                  "type": "string"
+                },
+                "button.warning.active.background": {
+                  "type": "string"
+                },
+                "button.warning.background": {
+                  "type": "string"
+                },
+                "button.warning.foreground": {
+                  "type": "string"
+                },
+                "button.warning.hover.background": {
+                  "type": "string"
+                },
+                "caret": {
+                  "type": "string"
+                },
+                "chart.1": {
+                  "type": "string"
+                },
+                "chart.2": {
+                  "type": "string"
+                },
+                "chart.3": {
+                  "type": "string"
+                },
+                "chart.4": {
+                  "type": "string"
+                },
+                "chart.5": {
+                  "type": "string"
+                },
+                "chart.bearish": {
+                  "type": "string"
+                },
+                "chart.bullish": {
+                  "type": "string"
+                },
+                "chart.grid": {
+                  "type": "string"
+                },
+                "danger.active.background": {
+                  "type": "string"
+                },
+                "danger.background": {
+                  "type": "string"
+                },
+                "danger.foreground": {
+                  "type": "string"
+                },
+                "danger.hover.background": {
+                  "type": "string"
+                },
+                "description_list.label.background": {
+                  "type": "string"
+                },
+                "description_list.label.foreground": {
+                  "type": "string"
+                },
+                "drag.border": {
+                  "type": "string"
+                },
+                "drop_target.background": {
+                  "type": "string"
+                },
+                "foreground": {
+                  "type": "string"
+                },
+                "group_box.background": {
+                  "type": "string"
+                },
+                "group_box.foreground": {
+                  "type": "string"
+                },
+                "group_box.title.foreground": {
+                  "type": "string"
+                },
+                "info.active.background": {
+                  "type": "string"
+                },
+                "info.background": {
+                  "type": "string"
+                },
+                "info.foreground": {
+                  "type": "string"
+                },
+                "info.hover.background": {
+                  "type": "string"
+                },
+                "input.border": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "link.active": {
+                  "type": "string"
+                },
+                "link.hover": {
+                  "type": "string"
+                },
+                "list.active.background": {
+                  "type": "string"
+                },
+                "list.active.border": {
+                  "type": "string"
+                },
+                "list.background": {
+                  "type": "string"
+                },
+                "list.even.background": {
+                  "type": "string"
+                },
+                "list.head.background": {
+                  "type": "string"
+                },
+                "list.highlight.foreground": {
+                  "type": "string"
+                },
+                "list.hover.background": {
+                  "type": "string"
+                },
+                "muted.background": {
+                  "type": "string"
+                },
+                "muted.foreground": {
+                  "type": "string"
+                },
+                "overlay": {
+                  "type": "string"
+                },
+                "popover.background": {
+                  "type": "string"
+                },
+                "popover.foreground": {
+                  "type": "string"
+                },
+                "primary.active.background": {
+                  "type": "string"
+                },
+                "primary.background": {
+                  "type": "string"
+                },
+                "primary.foreground": {
+                  "type": "string"
+                },
+                "primary.hover.background": {
+                  "type": "string"
+                },
+                "progress.bar.background": {
+                  "type": "string"
+                },
+                "ring": {
+                  "type": "string"
+                },
+                "scrollbar.background": {
+                  "type": "string"
+                },
+                "scrollbar.thumb.background": {
+                  "type": "string"
+                },
+                "scrollbar.thumb.hover.background": {
+                  "type": "string"
+                },
+                "secondary.active.background": {
+                  "type": "string"
+                },
+                "secondary.background": {
+                  "type": "string"
+                },
+                "secondary.foreground": {
+                  "type": "string"
+                },
+                "secondary.hover.background": {
+                  "type": "string"
+                },
+                "selection.background": {
+                  "type": "string"
+                },
+                "sidebar.accent.background": {
+                  "type": "string"
+                },
+                "sidebar.accent.foreground": {
+                  "type": "string"
+                },
+                "sidebar.background": {
+                  "type": "string"
+                },
+                "sidebar.border": {
+                  "type": "string"
+                },
+                "sidebar.foreground": {
+                  "type": "string"
+                },
+                "sidebar.primary.background": {
+                  "type": "string"
+                },
+                "sidebar.primary.foreground": {
+                  "type": "string"
+                },
+                "skeleton.background": {
+                  "type": "string"
+                },
+                "slider.background": {
+                  "type": "string"
+                },
+                "slider.thumb.background": {
+                  "type": "string"
+                },
+                "status_bar.background": {
+                  "type": "string"
+                },
+                "status_bar.border": {
+                  "type": "string"
+                },
+                "success.active.background": {
+                  "type": "string"
+                },
+                "success.background": {
+                  "type": "string"
+                },
+                "success.foreground": {
+                  "type": "string"
+                },
+                "success.hover.background": {
+                  "type": "string"
+                },
+                "switch.background": {
+                  "type": "string"
+                },
+                "switch.thumb.background": {
+                  "type": "string"
+                },
+                "tab.active.background": {
+                  "type": "string"
+                },
+                "tab.active.foreground": {
+                  "type": "string"
+                },
+                "tab.background": {
+                  "type": "string"
+                },
+                "tab.foreground": {
+                  "type": "string"
+                },
+                "tab_bar.background": {
+                  "type": "string"
+                },
+                "tab_bar.segmented.background": {
+                  "type": "string"
+                },
+                "table.active.background": {
+                  "type": "string"
+                },
+                "table.active.border": {
+                  "type": "string"
+                },
+                "table.background": {
+                  "type": "string"
+                },
+                "table.even.background": {
+                  "type": "string"
+                },
+                "table.foot.background": {
+                  "type": "string"
+                },
+                "table.foot.foreground": {
+                  "type": "string"
+                },
+                "table.head.background": {
+                  "type": "string"
+                },
+                "table.head.foreground": {
+                  "type": "string"
+                },
+                "table.hover.background": {
+                  "type": "string"
+                },
+                "table.row.border": {
+                  "type": "string"
+                },
+                "title_bar.background": {
+                  "type": "string"
+                },
+                "title_bar.border": {
+                  "type": "string"
+                },
+                "warning.active.background": {
+                  "type": "string"
+                },
+                "warning.background": {
+                  "type": "string"
+                },
+                "warning.foreground": {
+                  "type": "string"
+                },
+                "warning.hover.background": {
+                  "type": "string"
+                },
+                "window.border": {
+                  "type": "string"
+                },
+                "font.family": {
+                  "type": "string"
+                },
+                "font.size": {
+                  "type": "number"
+                },
+                "radius": {
+                  "type": "integer"
+                },
+                "radius.lg": {
+                  "type": "integer"
+                },
+                "shadow": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {}
+        }
+      }
+    },
+    "TranscriptPart": {
+      "type": "object",
+      "properties": {
+        "font_family": {
+          "description": "The type of the transcript's words: a font of this Mac, or of the skin's `fonts` folder.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speakers": {
+          "description": "The colours speakers are told apart by.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Ui": {
+      "type": "object",
+      "properties": {
+        "density": {
+          "description": "How tight everything is.",
+          "$ref": "#/$defs/Density",
+          "default": "comfortable"
+        },
+        "sidebar_position": {
+          "description": "The details go on the other side.",
+          "$ref": "#/$defs/Side",
+          "default": "left"
+        },
+        "player_position": {
+          "$ref": "#/$defs/Place",
+          "default": "bottom"
+        },
+        "home": {
+          "description": "How the start screen shows what can be transcribed.",
+          "$ref": "#/$defs/Home",
+          "default": "cards"
+        },
+        "wave": {
+          "$ref": "#/$defs/Wave",
+          "default": "bars"
+        },
+        "speaker_label": {
+          "description": "How a speaker's name is shown over their words.",
+          "$ref": "#/$defs/Label",
+          "default": "name"
+        },
+        "background_image": {
+          "description": "A picture behind the transcript: a PNG or JPEG in the skin's folder.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "background_opacity": {
+          "description": "How much of it shows, from 0 to 0.3.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float",
+          "minimum": 0.0,
+          "maximum": 0.3,
+          "default": null
+        }
+      }
+    },
+    "Density": {
+      "type": "string",
+      "enum": [
+        "comfortable",
+        "compact",
+        "spacious"
+      ]
+    },
+    "Side": {
+      "type": "string",
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "Place": {
+      "type": "string",
+      "enum": [
+        "bottom",
+        "top"
+      ]
+    },
+    "Home": {
+      "type": "string",
+      "enum": [
+        "cards",
+        "list"
+      ]
+    },
+    "Wave": {
+      "type": "string",
+      "enum": [
+        "bars",
+        "line",
+        "solid"
+      ]
+    },
+    "Label": {
+      "type": "string",
+      "enum": [
+        "name",
+        "pill",
+        "bar"
+      ]
+    }
+  }
+}

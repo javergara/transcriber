@@ -1,0 +1,14 @@
+[package]
+name = "transcriber-translate"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+anyhow = "1"
+serde_json = "1"
+
+[[test]]
+name = "translate"
+harness = false # the main thread has to run its loop

@@ -1,0 +1,10 @@
+[package]
+name = "transcriber-core"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+whatlang = "0.16"

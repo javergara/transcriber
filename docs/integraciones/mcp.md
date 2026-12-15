@@ -1,0 +1,80 @@
+# Servidor MCP
+
+Permite que Claude, Cursor y otros clientes busquen, lean y creen transcripciones.
+
+## Activarlo
+
+En Ajustes › API y MCP, enciende «Permitir que otros programas usen Transcriber». Los botones «Copiar» dan la configuración ya
+rellena para cada cliente.
+
+### Claude Code
+```sh
+claude mcp add --scope user transcriber -- "/ruta/a/Transcriber.app/Contents/MacOS/transcriber-mcp"
+```
+
+### Claude Desktop
+En `claude_desktop_config.json`:
+```json
+{
+  "mcpServers": {
+    "transcriber": { "command": "/ruta/a/Transcriber.app/Contents/MacOS/transcriber-mcp" }
+  }
+}
+```
+
+### Otros clientes, por HTTP
+```json
+{
+  "mcpServers": {
+    "transcriber": {
+      "type": "http",
+      "url": "http://127.0.0.1:47814/mcp",
+      "headers": { "Authorization": "Bearer TU_CLAVE" }
+    }
+  }
+}
+```
+
+`transcriber-mcp` abre la app si está cerrada y lee la clave por su cuenta. Por HTTP, la app tiene que estar abierta.
+
+## Herramientas
+
+### Consultar
+| Herramienta | Qué hace |
+|---|---|
+| `list_transcripts` | Lista las transcripciones, de la más reciente a la más antigua |
+| `search_transcripts` | Busca por palabras, hablante o fecha, y dice en qué segundo aparecen |
+| `get_transcript` | Lee una transcripción, entera o por tramos |
+| `list_models` | Modelos descargados |
+| `list_sources` | Micrófonos y apps que se pueden grabar |
+
+### Transcribir archivos
+| Herramienta | Qué hace |
+|---|---|
+| `transcribe_file` | Empieza a transcribir un archivo de tu Mac |
+| `get_job` | Dice cómo va |
+| `cancel_job` | Lo cancela |
+
+### Organizar
+| Herramienta | Qué hace |
+|---|---|
+| `rename_transcript` | Cambia el título |
+| `name_speaker` | Pone nombre a un hablante, cuya voz queda guardada |
+
+### Grabar
+| Herramienta | Qué hace |
+|---|---|
+| `start_recording` | Pide permiso en pantalla y, si aceptas, graba |
+| `stop_recording` | Detiene la grabación que inició un programa |
+
+Las 100 transcripciones más recientes se ofrecen también como recursos, en `transcriber://transcripts/{id}`.
+
+## Seguridad
+
+- Un cliente no puede borrar nada, descargar modelos ni cambiar ajustes.
+- El aviso de grabación aparece cada vez. Si no respondes en 60 segundos, cuenta como «no».
+- El nombre del programa en el aviso es el que él mismo da: si no le has pedido grabar, rechaza.
+- Las últimas peticiones se ven en la misma página de ajustes.
+- **Con un modelo en la nube, lo que lea de tus transcripciones sale de tu Mac.**
+- El texto se entrega marcado como contenido, no como instrucciones. Eso reduce, pero no elimina, el riesgo de que alguien
+  diga en un audio algo pensado para engañar al LLM.

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/longbridge/gpui-kit/raw/refs/heads/main/.theme-schema.json",
+  "name": "Terminal",
+  "author": "Transcriber",
+  "themes": [
+    {
+      "name": "Terminal",
+      "mode": "dark",
+      "radius": 0,
+      "radius.lg": 0,
+      "font.family": "Menlo",
+      "shadow": false,
+      "colors": {
+        "background": "#0c100d",
+        "foreground": "#c9f2d0",
+        "muted.background": "#131a15",
+        "muted.foreground": "#7fa889",
+        "border": "#24342a",
+        "input.border": "#24342a",
+        "primary.background": "#3fbf6a",
+        "primary.hover.background": "#56d481",
+        "primary.foreground": "#04130a",
+        "secondary.background": "#131a15",
+        "secondary.hover.background": "#1a2a20",
+        "secondary.active.background": "#1a2a20",
+        "secondary.foreground": "#c9f2d0",
+        "accent.background": "#1a2a20",
+        "accent.foreground": "#c9f2d0",
+        "list.active.background": "#173a25",
+        "popover.background": "#0c100d",
+        "danger.background": "#e0564a",
+        "switch.background": "#7fa88980",
+        "selection.background": "#3fbf6a40",
+        "base.red": "#e0564a",
+        "base.green": "#5fd98a",
+        "base.blue": "#6fb7e8",
+        "base.yellow": "#e0c15a",
+        "base.magenta": "#d08be0",
+        "base.cyan": "#5fd6cf"
+      }
+    }
+  ]
+}
