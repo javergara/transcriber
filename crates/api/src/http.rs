@@ -74,6 +74,8 @@ pub fn router(state: State) -> Router {
         .route("/v1/transcripts/{id}", get(read))
         .route("/v1/transcripts/{id}", patch(rename))
         .route("/v1/transcripts/{id}/speakers/{number}", put(name_speaker))
+        .route("/v1/transcripts/{id}/folder", put(move_to))
+        .route("/v1/folders", get(folders))
         .route("/v1/jobs", post(transcribe))
         .route("/v1/jobs/{id}", get(job))
         .route("/v1/jobs/{id}", delete(cancel_job))
@@ -104,6 +106,20 @@ struct Title {
 
 async fn rename(Shared(s): Shared<State>, Path(id): Path<String>, Json(t): Json<Title>) -> Out<ops::Done> {
     out(s.ops.rename(ops::RenameRequest { id, title: t.title }).await)
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct Place {
+    /// The name of one of the user's folders. Empty to take it out of the one it's in.
+    folder: String,
+}
+
+async fn move_to(Shared(s): Shared<State>, Path(id): Path<String>, Json(p): Json<Place>) -> Out<ops::Done> {
+    out(s.ops.move_to(ops::MoveRequest { id, folder: p.folder }).await)
+}
+
+async fn folders(Shared(s): Shared<State>) -> Out<ops::Folders> {
+    out(s.ops.folders().await)
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -195,6 +211,10 @@ pub fn openapi() -> Value {
         "/v1/transcripts/{id}/speakers/{number}": { "put": {
             "summary": "Name a speaker", "parameters": in_path(&["id", "number"]), "requestBody": body::<Name>(&mut g),
             "responses": answer::<ops::Done>(&mut g) } },
+        "/v1/transcripts/{id}/folder": { "put": {
+            "summary": "Put it in one of the user's folders, or out of any", "parameters": id,
+            "requestBody": body::<Place>(&mut g), "responses": answer::<ops::Done>(&mut g) } },
+        "/v1/folders": { "get": { "summary": "The user's folders", "responses": answer::<ops::Folders>(&mut g) } },
         "/v1/jobs": { "post": { "summary": "Transcribe a file on this Mac", "requestBody": body::<TranscribeRequest>(&mut g),
             "responses": answer::<ops::Job>(&mut g) } },
         "/v1/jobs/{id}": {
@@ -204,6 +224,7 @@ pub fn openapi() -> Value {
         "/v1/sources": { "get": { "summary": "Microphones and apps", "responses": answer::<ops::Sources>(&mut g) } },
         "/v1/recording": {
             "post": { "summary": "Record, if the user says yes on screen (60 s to answer)",
+                "description": "If the user is in a call, recording its app or the whole system records their own voice too, unless they turned that off in the settings. One browser tab can't be started from here.",
                 "requestBody": body::<RecordRequest>(&mut g), "responses": answer::<ops::Recording>(&mut g) },
             "delete": { "summary": "Stop the recording a program started", "responses": answer::<ops::Recording>(&mut g) } },
     });

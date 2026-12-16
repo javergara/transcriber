@@ -45,6 +45,9 @@ fn world() -> &'static World {
         let entry = Entry { created_at: 1000, duration: 20.0, ..Entry::for_live("Reunión".into(), Kind::App, "m") };
         std::thread::sleep(std::time::Duration::from_millis(5)); // ids are made from the time
         let long = Entry { created_at: 2000, complete: true, ..Entry::for_live("Larga".into(), Kind::File, "m") };
+        let work = history::create_folder("Trabajo").unwrap();
+        history::create_folder("Vacía").unwrap();
+        let entry = Entry { folder: Some(work.id), ..entry };
         let segments = vec![said("Hola a todos.", 0.0, 0), said("El presupuesto sube.", 10.0, 1)];
         history::save(entry.clone(), &Contents { segments, ..Default::default() }).unwrap();
         let many = (0..900)
@@ -85,6 +88,11 @@ fn world() -> &'static World {
                     }
                     Call::Rename { title, reply, .. } => {
                         note(format!("rename {title}"));
+                        let _ = reply.send(Ok(()));
+                    }
+                    Call::Move { folder, reply, .. } => {
+                        let name = |id: String| history::folders().into_iter().find(|f| f.id == id).unwrap().name;
+                        note(format!("move {:?}", folder.map(name)));
                         let _ = reply.send(Ok(()));
                     }
                     Call::NameSpeaker { speaker, name, reply, .. } => {
@@ -143,9 +151,12 @@ fn only_programs_here_with_the_key_get_in() {
     assert_eq!(ask("GET", "/nothing", None).0, 404);
     let log = (w.log.lock().unwrap().0)();
     assert!(log.iter().any(|l| !l.allowed));
-    use std::os::unix::fs::PermissionsExt;
-    let mode = std::fs::metadata(transcriber_api::key_file()).unwrap().permissions().mode();
-    assert_eq!(mode & 0o777, 0o600);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(transcriber_api::key_file()).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
 }
 
 #[test]
@@ -158,6 +169,15 @@ fn transcripts_are_found_and_read() {
     assert_eq!(found["transcripts"][0]["matches"][0], json!({ "at": 10.0, "text": "El presupuesto sube." }));
     assert_eq!(ask("GET", "/v1/transcripts?before=1500", None).1["total"], 1);
     assert_eq!(ask("GET", "/v1/transcripts?speaker=nadie", None).1["total"], 0);
+    // each says its folder, if it has one, and they can be asked for by it
+    assert_eq!(
+        (&found["transcripts"][0]["folder"], &all["transcripts"][0]["folder"]),
+        (&json!("Trabajo"), &Value::Null)
+    );
+    for (folder, total) in [("TRABAJO", 1), ("trab", 0), ("otra", 0)] {
+        assert_eq!(ask("GET", &format!("/v1/transcripts?folder={folder}"), None).1["total"], total, "{folder}");
+    }
+    assert_eq!(ask("GET", "/v1/transcripts?folder=Trabajo&query=larga", None).1["total"], 0);
     let path = format!("/v1/transcripts/{}", w.id);
     let (_, page) = ask("GET", &path, None);
     assert_eq!(page["content"], "[0:00:00] Speaker 1: Hola a todos.\n\n[0:00:10] Speaker 2: El presupuesto sube.");
@@ -198,7 +218,16 @@ fn files_become_jobs_if_they_can_be_transcribed() {
     assert_eq!(ask("GET", "/v1/jobs/j1", None).1["state"], "done");
     assert_eq!(ask("DELETE", "/v1/jobs/j1", None).1["state"], "cancelled");
     assert_eq!(ask("GET", "/v1/jobs/zz", None).0, 404);
-    for (path, status) in [("/etc/passwd", 400), ("nota.m4a", 400), ("/nowhere/a.mp3", 404), ("/tmp", 400)] {
+    // not a sound, not a full path, nothing there, and a folder: in each system's own paths
+    let paths = if cfg!(windows) {
+        [(r"C:\Windows\win.ini", 400), ("nota.m4a", 400), (r"C:\nowhere\a.mp3", 404), (r"C:\Windows", 400)]
+    } else {
+        [("/etc/passwd", 400), ("nota.m4a", 400), ("/nowhere/a.mp3", 404), ("/tmp", 400)]
+    };
+    let (_, refused) = ask("POST", "/v1/jobs", Some(json!({ "path": "nota.m4a" })));
+    let example = if cfg!(windows) { r"such as C:\" } else { "such as /" };
+    assert!(refused["error"].as_str().unwrap().contains(example), "{refused}");
+    for (path, status) in paths {
         assert_eq!(ask("POST", "/v1/jobs", Some(json!({ "path": path }))).0, status, "{path}");
     }
     assert_eq!(ask("POST", "/v1/jobs", Some(json!({ "path": w.file, "language": "zz" }))).0, 400);
@@ -221,9 +250,32 @@ fn names_and_recordings_go_through_the_app() {
 }
 
 #[test]
+fn transcripts_are_put_in_the_users_folders() {
+    let w = world();
+    let (_, all) = ask("GET", "/v1/folders", None);
+    let expected = json!([{ "name": "Trabajo", "transcripts": 1 }, { "name": "Vacía", "transcripts": 0 }]);
+    assert_eq!(all["folders"], expected);
+    let path = format!("/v1/transcripts/{}", w.id);
+    assert_eq!(ask("GET", &path, None).1["folder"], "Trabajo");
+    let put = |path: &str, folder: Value| ask("PUT", &format!("{path}/folder"), Some(json!({ "folder": folder })));
+    assert_eq!(put(&path, json!(" vacia ")).0, 200);
+    assert_eq!(put(&path, json!("")).0, 200); // out of any
+    let asked = w.asked.lock().unwrap().clone();
+    assert!(asked.contains(&"move Some(\"Vacía\")".into()) && asked.contains(&"move None".into()), "{asked:?}");
+    // one that isn't there isn't made, and what isn't said isn't guessed
+    let (status, why) = put(&path, json!("Nueva"));
+    assert!(status == 404 && why["error"].as_str().unwrap().contains("folder"), "{why}");
+    assert_eq!(put("/v1/transcripts/nope", json!("Trabajo")).0, 404);
+    assert!((400..500).contains(&ask("PUT", &format!("{path}/folder"), Some(json!({}))).0));
+    assert_eq!(history::folders().len(), 2);
+}
+
+#[test]
 fn the_description_covers_everything() {
     let (_, d) = ask("GET", "/v1/openapi.json", None);
-    assert_eq!((d["openapi"].as_str(), d["paths"].as_object().unwrap().len()), (Some("3.1.0"), 8));
+    assert_eq!((d["openapi"].as_str(), d["paths"].as_object().unwrap().len()), (Some("3.1.0"), 10));
+    let record = d["paths"]["/v1/recording"]["post"]["description"].as_str().unwrap();
+    assert!(record.contains("in a call") && record.contains("voice"), "{record}");
     // whatever is referred to is there
     let text = d.to_string();
     for name in text.split("#/components/schemas/").skip(1).map(|s| s.split('"').next().unwrap()) {
@@ -246,7 +298,8 @@ async fn call(mcp: &Mcp, tool: &'static str, args: Value) -> (bool, Value) {
 
 async fn use_it(mcp: Mcp, name: &str) {
     let w = world();
-    let mut tools: Vec<String> = mcp.list_all_tools().await.unwrap().into_iter().map(|t| t.name.to_string()).collect();
+    let described = mcp.list_all_tools().await.unwrap();
+    let mut tools: Vec<String> = described.iter().map(|t| t.name.to_string()).collect();
     tools.sort();
     assert_eq!(
         tools,
@@ -254,9 +307,11 @@ async fn use_it(mcp: Mcp, name: &str) {
             "cancel_job",
             "get_job",
             "get_transcript",
+            "list_folders",
             "list_models",
             "list_sources",
             "list_transcripts",
+            "move_transcript",
             "name_speaker",
             "rename_transcript",
             "search_transcripts",
@@ -265,8 +320,27 @@ async fn use_it(mcp: Mcp, name: &str) {
             "transcribe_file"
         ]
     );
+    let about = |name: &str| {
+        let tool = described.iter().find(|t| t.name == name).unwrap();
+        tool.description.clone().unwrap().to_lowercase()
+    };
+    // what a model is told: the user is heard too in a call, and how a tab is recorded
+    assert!(
+        about("start_recording").contains("in a call") && about("start_recording").contains("the user's own voice")
+    );
+    assert!(about("list_sources").contains("«pestaña»") && about("list_sources").contains("without the extension"));
     let (_, found) = call(&mcp, "search_transcripts", json!({ "query": "presupuesto" })).await;
     assert_eq!(found["transcripts"][0]["id"], w.id);
+    let (_, folders) = call(&mcp, "list_folders", json!({})).await;
+    assert_eq!(folders["folders"][0]["name"], "Trabajo");
+    let (failed, _) = call(&mcp, "move_transcript", json!({ "id": w.id, "folder": "Trabajo" })).await;
+    assert!(!failed && w.asked.lock().unwrap().contains(&"move Some(\"Trabajo\")".into()));
+    let (failed, why) = call(&mcp, "move_transcript", json!({ "id": w.id, "folder": "Nueva" })).await;
+    assert!(failed && why.as_str().unwrap().contains("list_folders"));
+    for tool in ["list_transcripts", "search_transcripts"] {
+        let (_, found) = call(&mcp, tool, json!({ "query": "", "folder": "trabajo" })).await;
+        assert_eq!((&found["total"], &found["transcripts"][0]["folder"]), (&json!(1), &json!("Trabajo")), "{tool}");
+    }
     let (_, page) = call(&mcp, "get_transcript", json!({ "id": w.id, "from": 9 })).await;
     assert_eq!(page["content"], "[0:00:10] Speaker 2: El presupuesto sube.");
     let (failed, why) = call(&mcp, "get_transcript", json!({ "id": "nope" })).await;
@@ -308,4 +382,33 @@ async fn the_bundled_program_says_so_if_the_app_is_off() {
     program.env("TRANSCRIBER_API_PORT", "1");
     let Err(e) = me("Claude").serve(TokioChildProcess::new(program).unwrap()).await else { panic!("connected") };
     assert!(format!("{e:?}").contains("settings"), "{e:?}");
+}
+
+/// On Windows the program opens the app itself, which mustn't write among the program's messages nor read them.
+#[cfg(windows)]
+#[test]
+fn the_app_it_opens_keeps_out_of_its_messages() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let folder = tempfile::tempdir().unwrap();
+    let program = folder.path().join("transcriber-mcp.exe");
+    std::fs::copy(env!("CARGO_BIN_EXE_transcriber-mcp"), &program).unwrap();
+    // a stand-in for the app that writes as soon as it starts
+    let system = std::path::PathBuf::from(std::env::var("SystemRoot").unwrap()).join("System32");
+    std::fs::copy(system.join("whoami.exe"), folder.path().join("transcriber.exe")).unwrap();
+    let mut running = Command::new(&program)
+        .env("TRANSCRIBER_API_PORT", "1")
+        .env("TRANSCRIBER_HOME", folder.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let hello =
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "clientInfo": { "name": "t" } } });
+    writeln!(running.stdin.take().unwrap(), "{hello}").unwrap();
+    let out = String::from_utf8(running.wait_with_output().unwrap().stdout).unwrap();
+    let lines: Vec<&str> = out.lines().filter(|l| !l.trim().is_empty()).collect();
+    assert_eq!(lines.len(), 1, "{out}");
+    let answer: Value = serde_json::from_str(lines[0]).unwrap_or_else(|_| panic!("{out}"));
+    assert!(answer["error"]["message"].as_str().unwrap().contains("settings"), "{answer}");
 }

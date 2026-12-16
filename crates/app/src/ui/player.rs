@@ -1,6 +1,6 @@
 //! Under the words: the whole recording as a wave, and playing it; or, while recording, how it goes.
 use crate::document::{Document, Phase};
-use crate::i18n::tr;
+use crate::i18n::{keys, tr};
 use crate::settings;
 use crate::skins::{Place, Wave};
 use crate::transcript::{clock, fill_quad};
@@ -11,6 +11,7 @@ use gpui_kit::component::menu::DropdownMenu;
 use gpui_kit::component::{ActiveTheme, Selectable, Sizable};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
+use transcriber_audio::call::State;
 use transcriber_core::silence;
 
 const SPEEDS: [f32; 6] = [0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
@@ -42,6 +43,32 @@ impl Document {
                 None => tr("Grabando", "Recording").into(),
             },
         };
+        let voice = self.voice.state();
+        let what = match voice {
+            _ if matches!(self.phase, Phase::Busy(_)) => what,
+            State::NoCall => what,
+            State::Heard => format!("{what}{}", tr(", también tu voz", ", your voice too")),
+            State::LeftOut | State::Denied => format!("{what}{}", tr(", sin tu voz", ", without your voice")),
+        };
+        let tip = match voice {
+            State::Heard => tr(
+                "Quitar mi voz. Silenciarte en la llamada no siempre te silencia aquí.",
+                "Leave my voice out. Muting yourself in the call doesn't always mute you here.",
+            ),
+            _ => tr("Incluir mi voz", "Include my voice"),
+        };
+        let include = matches!(voice, State::Heard | State::LeftOut).then(|| {
+            let heard = voice == State::Heard;
+            Button::new("my-voice")
+                .outline()
+                .icon(icon(if heard { "mic" } else { "mic-off" }))
+                .selected(heard)
+                .tooltip(tip)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.voice.want(!heard);
+                    cx.notify();
+                }))
+        });
         div()
             .h(px(32.)) // not the skin's to change
             .flex()
@@ -51,12 +78,13 @@ impl Document {
             .child(div().font_weight(FontWeight::MEDIUM).child(what))
             .child(div().text_color(cx.theme().muted_foreground).child(clock(heard)))
             .child(div().flex_1())
+            .children(include)
             .child(
                 Button::new("stop")
                     .danger()
                     .icon(icon("square"))
                     .label(tr("Detener", "Stop"))
-                    .tooltip("⌘R")
+                    .tooltip(keys("⌘R"))
                     .on_click(cx.listener(|this, _, _, cx| this.stop(cx))),
             )
     }

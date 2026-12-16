@@ -73,6 +73,11 @@ pub struct Live {
 }
 
 impl Live {
+    /// Starts later than the recording: time counts from its beginning all the same.
+    pub fn skip(&mut self, samples: usize) {
+        self.total += samples;
+    }
+
     /// Takes in new audio.
     pub fn ingest(&mut self, pcm: &[f32]) {
         let mut data = std::mem::take(&mut self.carry);

@@ -13,6 +13,7 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use serde_json::{Value, json};
 use std::sync::Arc;
+use transcriber_audio::call::State;
 use transcriber_web::{Live, LiveState, Server, Tab};
 
 /// The server, from when a page is first opened until it's turned off.
@@ -20,17 +21,6 @@ use transcriber_web::{Live, LiveState, Server, Tab};
 pub struct Browser(pub Option<Server>);
 
 impl Global for Browser {}
-
-/// The browsers that can share a tab's sound, by which is most used.
-const ABLE: [&str; 7] = [
-    "com.google.Chrome",
-    "com.microsoft.edgemac",
-    "com.brave.Browser",
-    "company.thebrowser.Browser",
-    "com.vivaldi.Vivaldi",
-    "com.operasoftware.Opera",
-    "org.chromium.Chromium",
-];
 
 pub fn is_on(cx: &App) -> bool {
     cx.try_global::<Browser>().is_some_and(|b| b.0.is_some())
@@ -54,12 +44,7 @@ pub fn open(window: &mut Window, cx: &mut App) {
         Ok(address) => address,
         Err(e) => return window.push_notification(Notification::error(format!("{e:#}")), cx),
     };
-    let opened = cx.background_spawn(async move {
-        ABLE.iter().any(|id| {
-            let open = std::process::Command::new("/usr/bin/open").args(["-b", id, &address]).output();
-            open.is_ok_and(|o| o.status.success())
-        })
-    });
+    let opened = cx.background_spawn(async move { crate::platform::open_in_browser(&address) });
     window
         .spawn(cx, async move |cx| {
             if !opened.await {
@@ -127,6 +112,9 @@ impl Workspace {
         }
         self.in_browser.retain(|(document, live)| {
             let Some(document) = document.upgrade() else { return false };
+            if live.take_mute() {
+                document.read(cx).voice.want(false);
+            }
             live.set(state_of(document.read(cx)));
             Arc::strong_count(live) > 1 // until the page has another, or is closed
         });
@@ -151,6 +139,10 @@ fn state_of(d: &crate::document::Document) -> LiveState {
         running: d.is_running(),
         problem: d.problem.as_ref().map(|p| p.text.to_string()),
         title: d.entry.name.clone(),
+        voice: match d.voice.state() {
+            State::NoCall => None,
+            state => Some(state == State::Heard),
+        },
     }
 }
 

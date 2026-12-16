@@ -44,7 +44,7 @@ pub fn name(t: &Transcript, id: usize) -> String {
         return format!("{person} {} {character}", tr("como", "as"));
     }
     let named = t.speakers.get(id).and_then(|s| s.name.clone());
-    named.unwrap_or_else(|| fill(tr("Hablante {}", "Speaker {}"), id + 1))
+    named.unwrap_or_else(|| fill(tr("Hablante {}", "Speaker {}"), t.speakers.number(id)))
 }
 
 /// What the lines were laid out for; they're done again when any of it changes.

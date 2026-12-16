@@ -7,6 +7,7 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 use tokio::sync::oneshot;
 use transcriber_core::export::{self, paragraphs};
+use transcriber_core::language::fold;
 use transcriber_core::speakers::Speakers;
 use transcriber_core::types::{Segment, join_words};
 use transcriber_engine::history::{self, Contents, Entry};
@@ -28,6 +29,8 @@ pub struct ListRequest {
     pub query: Option<String>,
     /// Only transcripts where someone with this name speaks.
     pub speaker: Option<String>,
+    /// Only transcripts in the user's folder with this name. Without it, those of every folder and of none.
+    pub folder: Option<String>,
     /// Only transcripts made at or after this time, in seconds since 1970.
     pub after: Option<u64>,
     /// Only transcripts made before this time, in seconds since 1970.
@@ -49,6 +52,8 @@ pub struct Match {
 pub struct Summary {
     pub id: String,
     pub title: String,
+    /// The name of the folder where the user keeps it, if it's in one.
+    pub folder: Option<String>,
     /// microphone, app, tab, file or podcast.
     pub source: String,
     /// Seconds since 1970.
@@ -117,6 +122,8 @@ pub struct Speaker {
 pub struct Page {
     pub id: String,
     pub title: String,
+    /// The name of the folder where the user keeps it, if it's in one.
+    pub folder: Option<String>,
     pub duration: f64,
     pub language: Option<String>,
     pub complete: bool,
@@ -130,7 +137,7 @@ pub struct Page {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct TranscribeRequest {
-    /// The full path of an audio or video file on this Mac.
+    /// The full path of an audio or video file on this computer: `/Users/…` on macOS, `C:\Users\…` on Windows.
     pub path: String,
     /// The two-letter code of its language. Detected if left out.
     pub language: Option<String>,
@@ -170,6 +177,26 @@ pub struct RenameRequest {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct MoveRequest {
+    /// The transcript's id.
+    pub id: String,
+    /// The name of one of the user's folders, as list_folders gives it. Empty to take it out of the one it's in.
+    pub folder: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+pub struct FolderInfo {
+    pub name: String,
+    /// How many transcripts it has.
+    pub transcripts: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+pub struct Folders {
+    pub folders: Vec<FolderInfo>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct NameRequest {
     /// The transcript's id.
     pub id: String,
@@ -183,8 +210,9 @@ pub struct NameRequest {
 #[serde(rename_all = "lowercase")]
 pub enum SourceKind {
     Microphone,
-    /// Everything this Mac plays.
+    /// Everything this Mac plays; in a call, the user's own voice too.
     System,
+    /// What one app plays; in a call through it, the user's own voice too.
     App,
 }
 
@@ -254,7 +282,7 @@ fn speaker_name(s: &Speakers, id: usize) -> (String, bool) {
     }
     match s.get(id).and_then(|s| s.name.clone()) {
         Some(name) => (name, true),
-        None => (format!("Speaker {}", id + 1), false),
+        None => (format!("Speaker {}", s.number(id)), false),
     }
 }
 
@@ -328,12 +356,18 @@ pub fn list_now(r: ListRequest) -> Listing {
     let query = r.query.filter(|q| !q.trim().is_empty());
     let mut all = query.as_ref().map_or_else(history::list, |q| history::search(q));
     all.retain(|e| r.after.is_none_or(|t| e.created_at >= t) && r.before.is_none_or(|t| e.created_at < t));
+    let folders = history::folders();
+    let folder = |e: &Entry| folders.iter().find(|f| Some(&f.id) == e.folder.as_ref()).map(|f| f.name.clone());
+    if let Some(name) = r.folder.map(|f| fold(f.trim())) {
+        all.retain(|e| folder(e).is_some_and(|f| fold(&f) == name));
+    }
     if let Some(who) = r.speaker.map(|s| s.to_lowercase()) {
         all.retain(|e| speakers(&e.load().speakers).iter().any(|s| s.named && s.name.to_lowercase().contains(&who)));
     }
     let transcripts = all.iter().skip(r.offset.unwrap_or(0)).take(r.limit.unwrap_or(20).min(100)).map(|e| Summary {
         id: e.id.clone(),
         title: e.name.clone(),
+        folder: folder(e),
         source: source(e),
         created_at: e.created_at,
         duration: e.duration,
@@ -377,6 +411,7 @@ pub fn get_now(id: &str, part: Part) -> Answer<Page> {
     };
     Ok(Page {
         id: entry.id.clone(),
+        folder: history::folders().into_iter().find(|f| Some(&f.id) == entry.folder.as_ref()).map(|f| f.name),
         title: entry.name,
         duration: entry.duration,
         language: entry.language,
@@ -396,7 +431,8 @@ pub fn check_path(path: &str) -> Answer<PathBuf> {
         None => PathBuf::from(path),
     };
     if !path.is_absolute() {
-        return Err(Refusal::new(400, "the path must be a full one, starting with /"));
+        let example = if cfg!(windows) { r"C:\Users\ana\call.m4a" } else { "/Users/ana/call.m4a" };
+        return Err(Refusal::new(400, format!("the path must be a full one, such as {example}")));
     }
     let known =
         path.extension().and_then(|e| e.to_str()).is_some_and(|e| SOUND.iter().any(|s| e.eq_ignore_ascii_case(s)));
@@ -468,6 +504,30 @@ impl Ops {
         }
         find(&r.id)?;
         self.ask(QUICK, |reply| Call::NameSpeaker { id: r.id, speaker: r.speaker, name, reply }).await?;
+        Ok(Done { done: true })
+    }
+
+    pub async fn folders(&self) -> Answer<Folders> {
+        blocking(|| {
+            let all = history::list();
+            let count = |id: &String| all.iter().filter(|e| e.folder.as_ref() == Some(id)).count();
+            let info = |f: history::Folder| FolderInfo { transcripts: count(&f.id), name: f.name };
+            Ok(Folders { folders: history::folders().into_iter().map(info).collect() })
+        })
+        .await
+    }
+
+    pub async fn move_to(&self, r: MoveRequest) -> Answer<Done> {
+        find(&r.id)?;
+        let name = fold(r.folder.trim());
+        let folder = history::folders().into_iter().find(|f| fold(&f.name) == name).map(|f| f.id);
+        if folder.is_none() && !name.is_empty() {
+            return Err(Refusal::new(
+                404,
+                "there's no folder with that name; see list_folders. Only the user makes them",
+            ));
+        }
+        self.ask(QUICK, |reply| Call::Move { id: r.id, folder, reply }).await?;
         Ok(Done { done: true })
     }
 

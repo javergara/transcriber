@@ -31,7 +31,7 @@ unsafe extern "C" {
 }
 
 /// The regular app that a process belongs to.
-fn owner(pid: i32) -> Option<(String, String)> {
+pub(crate) fn owner(pid: i32) -> Option<(String, String)> {
     // SAFETY: takes and returns plain process ids; returns -1 for one it doesn't know.
     let responsible = unsafe { responsibility_get_pid_responsible_for_pid(pid) };
     [responsible, pid].into_iter().filter(|&p| p > 0).find_map(|p| {
@@ -45,12 +45,18 @@ fn owner(pid: i32) -> Option<(String, String)> {
 
 /// Apps that can be listened to: the ones with an audio connection open, those playing first.
 pub fn list() -> Vec<App> {
-    let mut apps: BTreeMap<String, App> = BTreeMap::new();
     let me = std::process::id() as i32;
-    for p in ca::System::processes().unwrap_or_default() {
-        let Ok(pid) = p.pid() else { continue };
-        let Some((bundle_id, name)) = owner(pid).filter(|_| pid != me) else { continue };
-        let playing = p.is_running_output().unwrap_or(false);
+    let all = ca::System::processes().unwrap_or_default();
+    by_app(all.iter().filter_map(|p| {
+        let (bundle_id, name) = p.pid().ok().filter(|&pid| pid != me).and_then(owner)?;
+        Some((bundle_id, name, p.is_running_output().unwrap_or(false)))
+    }))
+}
+
+/// One app for all of its processes: it plays if any of them does.
+fn by_app(processes: impl Iterator<Item = (String, String, bool)>) -> Vec<App> {
+    let mut apps: BTreeMap<String, App> = BTreeMap::new();
+    for (bundle_id, name, playing) in processes {
         apps.entry(bundle_id.clone()).or_insert(App { bundle_id, name, playing: false }).playing |= playing;
     }
     let mut apps: Vec<App> = apps.into_values().collect();
@@ -190,5 +196,26 @@ impl Tap {
         let proc_id = device.create_io_proc_id(on_audio, Some(&mut **ctx)).map_err(failed("attaching to the tap"))?;
         let running = ca::device_start(device, Some(proc_id)).map_err(failed("starting the capture"))?;
         Ok(Self { _running: Box::new(running), _tap: Box::new(tap) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_app_is_listed_once_and_those_playing_go_first() {
+        let process = |id: &str, name: &str, playing| (id.to_owned(), name.to_owned(), playing);
+        let all = [
+            process("com.zed", "Zed", false),
+            process("com.google.Chrome", "Google Chrome", false),
+            process("com.google.Chrome", "Google Chrome", true),
+            process("com.google.Chrome", "Google Chrome", false),
+            process("com.ableton", "ableton", false),
+            process("com.tinyspeck.slackmacgap", "Slack", true),
+        ];
+        let apps = by_app(all.into_iter());
+        let shown: Vec<_> = apps.iter().map(|a| (a.name.as_str(), a.playing)).collect();
+        assert_eq!(shown, [("Google Chrome", true), ("Slack", true), ("ableton", false), ("Zed", false)]);
     }
 }

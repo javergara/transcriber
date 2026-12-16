@@ -1,6 +1,6 @@
 //! The start screen: what to transcribe, and little else.
 use crate::browser;
-use crate::i18n::{fill, tr};
+use crate::i18n::{fill, keys, tr};
 use crate::settings::{self, Source};
 use crate::skins::Home;
 use crate::ui::theme::{self, icon};
@@ -146,7 +146,7 @@ impl Workspace {
                 } else {
                     tr("Empezar a grabar", "Start recording")
                 })
-                .tooltip("⌘R")
+                .tooltip(keys("⌘R"))
                 .disabled(busy)
                 .on_click(cx.listener(move |this, _, window, cx| this.start(Start::Live(source), window, cx)))
         };
@@ -192,9 +192,16 @@ impl Workspace {
                             })
                         })
                     });
-                line().child(record(cx)).child(pick).into_any_element()
+                let both = line().child(record(cx)).child(pick);
+                div().flex().flex_col().gap(theme::space(3.)).child(both).child(about_my_voice(cx)).into_any_element()
             }
-            Source::Tab => tab_steps(cx).into_any_element(),
+            Source::Tab => div()
+                .flex()
+                .flex_col()
+                .gap(theme::space(3.))
+                .child(tab_steps(cx))
+                .child(about_my_voice(cx))
+                .into_any_element(),
             Source::Media => {
                 let along = settings::get(cx).play_along;
                 let pace = |id, label, value, tip| {
@@ -216,7 +223,7 @@ impl Workspace {
                                     .primary()
                                     .icon(icon("folder-open"))
                                     .label(tr("Elegir archivos…", "Choose files…"))
-                                    .tooltip("⌘O")
+                                    .tooltip(keys("⌘O"))
                                     .on_click(cx.listener(|this, _, window, cx| this.choose_file(window, cx))),
                             )
                             .child(
@@ -352,6 +359,22 @@ pub fn model_menu(cx: &App) -> impl IntoElement + use<> {
 }
 
 /// How to send a Chrome tab.
+/// Whether the user is heard too, which isn't plain from choosing an app.
+fn about_my_voice(cx: &App) -> Div {
+    let text = if settings::get(cx).my_voice {
+        tr(
+            "Si es una llamada, como Slack o Google Meet, también se incluye tu voz.",
+            "If it's a call, such as Slack or Google Meet, your voice is included too.",
+        )
+    } else {
+        tr(
+            "En las llamadas no se incluye tu voz. Se cambia en Ajustes › General.",
+            "Your voice isn't included in calls. That's changed in Settings › General.",
+        )
+    };
+    theme::note(text, cx)
+}
+
 /// Whether the other way, with the extension, is unfolded.
 #[derive(Default)]
 struct WithExtension(bool);
@@ -459,7 +482,11 @@ pub fn tab_steps(cx: &App) -> impl IntoElement + use<> {
 /// Shows the extension's folder, to load it in Chrome.
 fn show_extension(cx: &App) {
     let exe = std::env::current_exe().unwrap_or_default();
-    let bundled = exe.parent().and_then(|p| p.parent()).map(|p| p.join("Resources/extension"));
+    // in the app's Resources on macOS, next to the program on Windows
+    let bundled = match cfg!(target_os = "macos") {
+        true => exe.parent().and_then(|p| p.parent()).map(|p| p.join("Resources/extension")),
+        false => exe.parent().map(|p| p.join("extension")),
+    };
     let source = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../extension"));
     cx.reveal_path(&bundled.filter(|p| p.is_dir()).unwrap_or(source));
 }

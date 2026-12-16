@@ -98,6 +98,7 @@ impl Render for Finder {
         let row = move |id: ElementId, title: String, about: String| {
             div()
                 .id(id)
+                .test_support()
                 .p(theme::space(2.))
                 .rounded(theme::corner(4.))
                 .cursor_pointer()
@@ -199,7 +200,11 @@ impl Workspace {
             if first.replace(false) {
                 query.focus_handle(cx).focus(window, cx);
             }
-            dialog.title(tr("Buscar un podcast", "Find a podcast")).w(px(600.)).child(finder.clone())
+            dialog
+                .title(tr("Buscar un podcast", "Find a podcast"))
+                .w(px(600.))
+                .on_ok(|_, _, _| false) // the return key searches: what is found is shown here
+                .child(finder.clone())
         });
     }
 

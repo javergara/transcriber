@@ -21,6 +21,12 @@ transcripciones. Cuando la app sospecha quién es, lo pregunta: «¿Es Marta?».
 
 Están en Ajustes › Voces, donde puedes olvidarlas.
 
+## Tú, en las llamadas
+
+En una [llamada](transcribir.md#llamadas) tu voz llega por tu micrófono, así que tus frases son siempre tuyas y no se confunden con las de
+otros. Sales como «Yo», o con el nombre que pongas en Ajustes › General. Si transcribes de nuevo esa grabación, las voces ya están
+mezcladas y se separan como en cualquier otra.
+
 ## Límites
 
 - Las intervenciones de menos de 0,6 segundos se asignan a quien habló antes.

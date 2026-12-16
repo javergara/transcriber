@@ -19,6 +19,14 @@ ventana ni la pantalla entera, ni una pestaña silenciada.
 **La extensión no encuentra la app.** Abre Transcriber y comprueba que no haya otra copia abierta. Si Chrome no deja instalarla, usa la
 página.
 
+**En una llamada no sale mi voz.** Mira la barra de grabación:
+- Si dice «sin tu voz», pulsa el botón del micrófono. Si aparece un aviso, falta el permiso de Micrófono en Ajustes del Sistema ›
+  Privacidad y seguridad.
+- Si no dice nada de tu voz, la app que grabas no está usando el micrófono. Comprueba que elegiste la app de la llamada, y que no estás
+  en silencio en ella.
+
+**Sale repetido lo que dicen los demás, como si lo dijera yo.** Baja los altavoces o usa auriculares.
+
 ## Transcripción
 
 **Faltan frases.** Si el audio mezcla idiomas, elige «Mientras se reproduce». Si no, prueba a fijar el idioma o usa un modelo
@@ -28,6 +36,15 @@ más preciso.
 el [inspector](uso/hablantes.md).
 
 **Va lento.** Comprueba que el modelo se ejecute en la GPU. En Ajustes › Rendimiento puedes medirlo.
+
+## Nombres sugeridos
+
+**Las llamadas siguen llamándose «Slack, 14:06».** Clic derecho › «Sugerir un nombre»: si no se puede, dice por qué. Lo habitual:
+- Apple Intelligence está desactivado. Actívalo en Ajustes del Sistema › Apple Intelligence y Siri. No todas las Mac lo tienen.
+- macOS todavía está descargando su modelo.
+- Se habló muy poco, de nada en concreto, o en un idioma que Apple Intelligence no admite.
+
+**El nombre no acierta.** Clic derecho › «Volver a…», o escribe el tuyo haciendo clic en el título.
 
 ## Modelos
 
@@ -44,6 +61,18 @@ el [inspector](uso/hablantes.md).
 **Mi skin no cambia.** Mira los avisos de Ajustes › Apariencia: dicen el archivo y la línea.
 
 **Cambié un archivo de letra y sigue la anterior.** Reinicia la app: las letras no se pueden descargar de la memoria.
+
+## Obsidian
+
+**El panel pide abrir Transcriber.** Tiene que estar abierto y con la API encendida en Ajustes › API y MCP.
+
+**Un agente sale desactivado.** No está instalado, o está en una carpeta poco habitual. Los ajustes del plugin dicen dónde lo encontró; si hace falta,
+añádelo en «Añadir otro» con su ruta completa.
+
+**Hermes tarda mucho.** Depende de su modelo: con los que razonan, una petición puede llevar más de un minuto. Elige otro en el panel o en Hermes.
+
+**El agente no pudo resumir.** El panel dice por qué; lo habitual es haber llegado al límite del plan o quedarse sin saldo. Pulsa «Reintentar», o
+cambia de agente antes.
 
 ## API y MCP
 

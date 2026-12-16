@@ -1,3 +1,6 @@
 /target
 /dist
 .DS_Store
+/.claude/worktrees
+/obsidian/node_modules
+/obsidian/main.js

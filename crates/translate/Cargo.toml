@@ -6,6 +6,7 @@ publish.workspace = true
 build = "build.rs"
 
 [dependencies]
+transcriber-core = { path = "../core" }
 anyhow = "1"
 serde_json = "1"
 
