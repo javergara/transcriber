@@ -6,8 +6,8 @@ $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.e
 $dumpbin = & $vswhere -latest -products * -find "VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1
 if (-not $dumpbin) { throw "dumpbin isn't here: install the Visual Studio Build Tools" }
 $here = Get-ChildItem $Folder -File | ForEach-Object { $_.Name.ToLower() }
-# these are on the machines that build, put there by something else
-$notWindows = '^(vcruntime|msvcp|vcomp|concrt|vccorlib|mfc|vulkan|onnxruntime|ggml|transcribe)'
+# these are on the machines that build, put there by something else; DirectML comes with Windows, but an older one
+$notWindows = '^(vcruntime|msvcp|vcomp|concrt|vccorlib|mfc|vulkan|directml|onnxruntime|ggml|transcribe)'
 # only used if it's there: the engine goes on without it
 $optional = @{ "ggml-vulkan.dll" = @("vulkan-1.dll") }
 $missing = @()

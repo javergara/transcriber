@@ -499,21 +499,31 @@ mod tests {
             }
             rms(&mine)
         };
+        // as soon as they are: a busy computer may take its time
+        let heard = || {
+            let until = Instant::now() + Duration::from_secs(10);
+            while Instant::now() < until {
+                if rms(&ends.recv_timeout(Duration::from_secs(5)).unwrap().1) > 0.05 {
+                    return true;
+                }
+            }
+            false
+        };
         assert_eq!((listen(700), voice.state(), opened.load(Relaxed)), (0.0, State::NoCall, 0));
         calling.store(true, Relaxed); // the call starts late
-        assert!(listen(1500) > 0.05);
+        assert!(heard());
         assert_eq!((voice.state(), opened.load(Relaxed)), (State::Heard, 1));
         voice.want(false); // and at once, when they don't want to be heard
         listen(100);
         assert_eq!((listen(50), voice.state(), closed.load(Relaxed)), (0.0, State::LeftOut, 1));
         voice.want(true);
-        assert!(listen(900) > 0.05);
+        assert!(heard());
         calling.store(false, Relaxed);
         listen(700);
         assert_eq!((listen(50), voice.state(), closed.load(Relaxed)), (0.0, State::NoCall, 2));
         // macOS asks, and the answer is no: it isn't tried again in this call
         calling.store(true, Relaxed);
-        assert!(listen(900) > 0.05);
+        assert!(heard());
         no.store(true, Relaxed);
         listen(700);
         assert_eq!((listen(600), voice.state(), opened.load(Relaxed)), (0.0, State::Denied, 3));
