@@ -204,6 +204,7 @@ pub fn openapi() -> Value {
         "/v1/sources": { "get": { "summary": "Microphones and apps", "responses": answer::<ops::Sources>(&mut g) } },
         "/v1/recording": {
             "post": { "summary": "Record, if the user says yes on screen (60 s to answer)",
+                "description": "If the user is in a call, recording its app or the whole system records their own voice too, unless they turned that off in the settings. One browser tab can't be started from here.",
                 "requestBody": body::<RecordRequest>(&mut g), "responses": answer::<ops::Recording>(&mut g) },
             "delete": { "summary": "Stop the recording a program started", "responses": answer::<ops::Recording>(&mut g) } },
     });

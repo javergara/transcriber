@@ -67,6 +67,10 @@ En `claude_desktop_config.json`:
 | `start_recording` | Pide permiso en pantalla y, si aceptas, graba |
 | `stop_recording` | Detiene la grabación que inició un programa |
 
+Al grabar una app o todo el sistema durante una llamada, **también se graba tu voz**, y tus frases salen como «Yo» o con el nombre que
+pongas. El aviso en pantalla lo dice, y se desactiva en Ajustes › General. Mira [Llamadas](../uso/transcribir.md#llamadas). Una pestaña no
+se puede iniciar desde aquí: [se elige en el navegador](chrome.md).
+
 Las 100 transcripciones más recientes se ofrecen también como recursos, en `transcriber://transcripts/{id}`.
 
 ## Seguridad

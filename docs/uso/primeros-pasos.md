@@ -16,8 +16,8 @@ macOS los pide la primera vez que usas cada fuente:
 | Fuente | Permiso |
 |---|---|
 | Micrófono | Micrófono |
-| App o sistema | Grabación de audio del sistema |
-| Pestaña de Chrome | Ninguno de macOS; [Chrome](../integraciones/chrome.md) pregunta cuál cada vez |
+| App o sistema | Grabación de audio del sistema. En una [llamada](transcribir.md#llamadas), también Micrófono |
+| Pestaña de Chrome | Ninguno de macOS; [Chrome](../integraciones/chrome.md) pregunta cuál cada vez. En una llamada, Micrófono |
 | Archivo o podcast | Ninguno |
 
 Si dijiste que no, cámbialo en Ajustes del Sistema › Privacidad y seguridad.

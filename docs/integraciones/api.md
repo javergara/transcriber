@@ -43,6 +43,10 @@ página siguiente con ese `offset`.
 
 `POST /v1/recording` espera a que alguien responda al aviso en pantalla, hasta 60 segundos. Dale margen a tu cliente.
 
+- **En una llamada también se graba tu voz**, si grabas su app o todo el sistema. Tus frases salen como «Yo», o con el nombre que pongas,
+  y el aviso en pantalla lo dice. Se desactiva en Ajustes › General. Mira [Llamadas](../uso/transcribir.md#llamadas).
+- Una pestaña no se puede iniciar desde la API: [se elige en el navegador](chrome.md).
+
 ### Modelos
 | Ruta | Qué hace |
 |---|---|

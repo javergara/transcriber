@@ -174,7 +174,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "The microphones and apps that can be recorded. One browser tab can't be started from here: the user has to click Transcriber's extension in Chrome.",
+        description = "The microphones and apps that can be recorded. One browser tab can't be started from here: the user does it, by choosing Tab («Pestaña») in Transcriber, which works without the extension, or with Transcriber's extension in Chrome.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn list_sources(&self, Extension(parts): Extension<Parts>) -> Result<CallToolResult, ErrorData> {
@@ -183,7 +183,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Record and transcribe a microphone, an app, or all this Mac plays. Transcriber asks the user on screen every time, and waits up to a minute; if they say no, don't insist. Only use it when the user asks to record.",
+        description = "Record and transcribe a microphone, an app, or all this Mac plays. If the user is in a call, recording its app, or all this Mac plays, records the user's own voice too, unless they turned that off in the settings; their words carry the name they chose, or «Yo» or “Me”. Transcriber asks the user on screen every time, and waits up to a minute; if they say no, don't insist. Only use it when the user asks to record.",
         annotations(destructive_hint = false, open_world_hint = true)
     )]
     async fn start_recording(

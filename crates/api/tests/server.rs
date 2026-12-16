@@ -224,6 +224,8 @@ fn names_and_recordings_go_through_the_app() {
 fn the_description_covers_everything() {
     let (_, d) = ask("GET", "/v1/openapi.json", None);
     assert_eq!((d["openapi"].as_str(), d["paths"].as_object().unwrap().len()), (Some("3.1.0"), 8));
+    let record = d["paths"]["/v1/recording"]["post"]["description"].as_str().unwrap();
+    assert!(record.contains("in a call") && record.contains("voice"), "{record}");
     // whatever is referred to is there
     let text = d.to_string();
     for name in text.split("#/components/schemas/").skip(1).map(|s| s.split('"').next().unwrap()) {
@@ -246,7 +248,8 @@ async fn call(mcp: &Mcp, tool: &'static str, args: Value) -> (bool, Value) {
 
 async fn use_it(mcp: Mcp, name: &str) {
     let w = world();
-    let mut tools: Vec<String> = mcp.list_all_tools().await.unwrap().into_iter().map(|t| t.name.to_string()).collect();
+    let described = mcp.list_all_tools().await.unwrap();
+    let mut tools: Vec<String> = described.iter().map(|t| t.name.to_string()).collect();
     tools.sort();
     assert_eq!(
         tools,
@@ -265,6 +268,15 @@ async fn use_it(mcp: Mcp, name: &str) {
             "transcribe_file"
         ]
     );
+    let about = |name: &str| {
+        let tool = described.iter().find(|t| t.name == name).unwrap();
+        tool.description.clone().unwrap().to_lowercase()
+    };
+    // what a model is told: the user is heard too in a call, and how a tab is recorded
+    assert!(
+        about("start_recording").contains("in a call") && about("start_recording").contains("the user's own voice")
+    );
+    assert!(about("list_sources").contains("«pestaña»") && about("list_sources").contains("without the extension"));
     let (_, found) = call(&mcp, "search_transcripts", json!({ "query": "presupuesto" })).await;
     assert_eq!(found["transcripts"][0]["id"], w.id);
     let (_, page) = call(&mcp, "get_transcript", json!({ "id": w.id, "from": 9 })).await;

@@ -21,6 +21,18 @@ El texto aparece en la página y en la app, y se guarda en tu biblioteca. La pes
 
 En Ajustes › Navegador se ven las páginas con acceso y se pueden cerrar.
 
+## Tu voz en una llamada
+
+Si estás en una Meet u otra llamada en el navegador, **también se incluye tu voz**, con la página y con la extensión. La página dice entonces
+«Escuchando la pestaña y tu voz».
+
+- Para dejarla fuera, pulsa «Quitar mi voz» en la página, o el botón del micrófono en la app. Solo la app puede volver a incluirla.
+- Cuenta el micrófono de todo el navegador, no el de esa pestaña: si capturas un vídeo mientras tienes una llamada en otra, también se graba
+  tu voz.
+- Silenciarte en la llamada no siempre te silencia en Transcriber.
+
+El resto, en [Llamadas](../uso/transcribir.md#llamadas).
+
 ## Si tu empresa administra el navegador
 
 La página no es una extensión, así que no la afecta la lista de extensiones permitidas. Tu empresa puede limitarla de otras formas;

@@ -4,6 +4,7 @@ App nativa de macOS que transcribe en tu Mac, sin enviar el audio a ningún serv
 [Earshot](https://github.com/rjwittams/earshot).
 
 - **Fuentes:** micrófono, una app o todo el sistema, una sola pestaña de Chrome, archivos de audio o vídeo y podcasts.
+- **Llamadas:** en Slack, Meet o Zoom se transcribe a todos, también a ti, con tu nombre en cada frase tuya.
 - **Modelos:** Cohere Transcribe 2, Whisper, Parakeet y otros, en GPU o CPU, en la carpeta que elijas.
 - **Resultado:** hablantes con nombre, tiempos por palabra, traducción, subtítulos y búsqueda en todo lo transcrito.
 - **Aspecto:** temas y skins que cualquiera puede crear, en formatos que ya usan otras apps.
@@ -36,7 +37,7 @@ Necesita macOS 26 o posterior, un Mac con Apple Silicon y las Command Line Tools
 | Guía | Qué explica |
 |---|---|
 | [Primeros pasos](docs/uso/primeros-pasos.md) | La primera vez, los permisos y las partes de la ventana |
-| [Transcribir](docs/uso/transcribir.md) | Cada fuente y las opciones de transcripción |
+| [Transcribir](docs/uso/transcribir.md) | Cada fuente, las llamadas y las opciones de transcripción |
 | [Leer, traducir y exportar](docs/uso/leer-y-exportar.md) | Vistas, reproducción, traducción y formatos |
 | [Hablantes](docs/uso/hablantes.md) | Poner nombres, corregir y reconocer voces |
 | [Biblioteca](docs/uso/biblioteca.md) | Buscar, renombrar, borrar y retomar |

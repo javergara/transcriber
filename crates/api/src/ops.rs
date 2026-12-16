@@ -183,8 +183,9 @@ pub struct NameRequest {
 #[serde(rename_all = "lowercase")]
 pub enum SourceKind {
     Microphone,
-    /// Everything this Mac plays.
+    /// Everything this Mac plays; in a call, the user's own voice too.
     System,
+    /// What one app plays; in a call through it, the user's own voice too.
     App,
 }
 

@@ -21,7 +21,8 @@ Elige uno o varios (⌘O), o arrástralos a la ventana. Sirve cualquier audio o 
 - **Mientras se reproduce:** mejor si el audio mezcla idiomas, porque de la otra forma el modelo puede saltarse frases.
 
 ### Podcast
-En «Archivo», pulsa «Buscar un podcast…». Puedes escribir un nombre o pegar la dirección de un feed o de un episodio.
+En «Archivo», pulsa «Buscar un podcast…». Escribe un nombre, o pega la dirección de un feed o de un episodio, y pulsa Intro. Los resultados
+salen ahí mismo.
 
 ## Llamadas
 
