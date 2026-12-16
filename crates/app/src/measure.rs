@@ -1,6 +1,6 @@
 //! How fast transcription goes on this Mac, and what it takes.
 use std::time::Instant;
-use transcriber_engine::recogniser::{Benchmark, Recogniser};
+use transcriber_engine::recogniser::{Benchmark, Recognise};
 
 /// 25 s of English, from FLEURS (CC BY 4.0).
 const CLIP: &[u8] = include_bytes!("../assets/bench.wav");
@@ -55,7 +55,7 @@ impl Load {
 }
 
 /// Times the clip with a model.
-pub fn run(recogniser: &Recogniser) -> anyhow::Result<Benchmark> {
+pub fn run(recogniser: &dyn Recognise) -> anyhow::Result<Benchmark> {
     let clip = hound::WavReader::new(CLIP)?.into_samples::<i16>();
     let clip: Vec<f32> = clip.map(|s| s.map(|s| f32::from(s) / 32768.0)).collect::<Result<_, _>>()?;
     recogniser.benchmark(&clip)

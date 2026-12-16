@@ -1,6 +1,6 @@
 //! A transcription in progress: audio in, a transcript that the UI reads as it grows.
 use crate::files;
-use crate::recogniser::{Options, Recogniser, Stages, VoicePrinter};
+use crate::recogniser::{Options, Recognise, Stages, VoicePrinter};
 use anyhow::Result;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -110,7 +110,7 @@ pub fn save_voices(voices: &Voices) {
 }
 
 pub struct Models {
-    pub recogniser: Arc<Recogniser>,
+    pub recogniser: Arc<dyn Recognise>,
     /// Tells speakers apart, if wanted.
     pub voice: Option<Arc<VoicePrinter>>,
     pub options: Options,
@@ -431,4 +431,235 @@ pub fn write_wav(path: &std::path::Path, audio: &[f32]) -> Result<()> {
         out.write_sample((s.clamp(-1.0, 1.0) * f32::from(i16::MAX)) as i16)?;
     }
     Ok(out.finalize()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::recogniser::Heard as Read;
+    use std::sync::mpsc::channel;
+    use transcriber_core::SAMPLE_RATE;
+    use transcriber_core::types::{Recognised, Word};
+
+    fn rms(audio: &[f32]) -> f64 {
+        (audio.iter().map(|&s| f64::from(s * s)).sum::<f64>() / audio.len().max(1) as f64).sqrt()
+    }
+
+    /// Stands in for the model: it tells who speaks by how loud they are, and writes their word and which time it is.
+    struct Pretend {
+        fails: bool,
+        /// Told to give up as soon as it has read this many pieces.
+        cancels: Mutex<Option<(usize, Arc<Shared>)>>,
+    }
+
+    impl Recognise for Pretend {
+        fn longest(&self) -> usize {
+            chunker::SHORT
+        }
+
+        fn transcribe(&self, audio: &[f32], _: &Options) -> Result<Read> {
+            anyhow::ensure!(!self.fails, "the model broke");
+            let loud: Vec<bool> = audio.chunks(160).map(|c| rms(c) > 0.01).collect();
+            let from = loud.iter().position(|&l| l);
+            let mut words = vec![];
+            if let Some(from) = from {
+                let to = loud.iter().rposition(|&l| l).unwrap() + 1;
+                let peak = audio.iter().fold(0.0f32, |a, s| a.max(s.abs()));
+                let said = if peak > 0.35 { "theirs" } else { "mine" };
+                words.push(Word::new(said, from as f64 / 100.0, to as f64 / 100.0));
+            }
+            let text = words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ");
+            if let Some((left, shared)) = &mut *self.cancels.lock().unwrap() {
+                *left -= 1;
+                if *left == 0 {
+                    shared.stop();
+                }
+            }
+            let result = Recognised { text, words, incomplete: false };
+            Ok(Read { result, language: Some("es".into()), busy: 0.01, stages: Stages::default() })
+        }
+    }
+
+    fn models(fails: bool) -> Models {
+        Models {
+            recogniser: Arc::new(Pretend { fails, cancels: Mutex::new(None) }),
+            voice: None,
+            options: Options::default(),
+        }
+    }
+
+    const THEM: f32 = 0.5;
+    const ME: f32 = 0.2;
+
+    /// Sound where someone speaks, from and to some seconds.
+    fn sound(seconds: f64, spoken: &[(f64, f64, f32)]) -> Vec<f32> {
+        let loud = |t: f64| spoken.iter().find(|s| t >= s.0 && t < s.1).map_or(0.0, |s| s.2);
+        (0..samples(seconds))
+            .map(|i| loud(i as f64 / SAMPLE_RATE as f64) * (i as f32 * 220.0 * std::f32::consts::TAU / 16_000.0).sin())
+            .collect()
+    }
+
+    /// Sends what each end says a tenth of a second at a time, and listens to it all.
+    fn hear(theirs: &[f32], mine: &[f32], shared: &Shared) {
+        let (to, audio) = channel();
+        let mut mine = mine.chunks(SAMPLE_RATE / 10);
+        for pcm in theirs.chunks(SAMPLE_RATE / 10) {
+            to.send((pcm.to_vec(), mine.next().unwrap_or_default().to_vec())).unwrap();
+        }
+        drop(to);
+        let names = Names { user: "Ana".into(), others: "Los demás".into() };
+        listen(models(false), audio, Some(()), &names, shared);
+    }
+
+    /// Who said what, and when.
+    fn said(shared: &Shared) -> Vec<(Option<String>, String, i64)> {
+        let t = shared.read();
+        let who = |s: &Segment| Some(t.speakers.get(s.words[0].speaker?)?.name.clone().unwrap_or_default());
+        t.segments
+            .iter()
+            .map(|s| (who(s), s.text.to_lowercase().replace('.', ""), s.words[0].start.round() as i64))
+            .collect()
+    }
+
+    #[test]
+    fn a_call_tells_the_user_from_the_others_in_order() {
+        let shared = Shared::default();
+        let theirs = sound(16.0, &[(1.0, 3.0, THEM), (9.0, 11.0, THEM)]);
+        let mine = sound(16.0, &[(5.0, 7.0, ME), (13.0, 14.5, ME)]);
+        hear(&theirs, &mine, &shared);
+        let one = |who: &str, what: &str, at| (Some(who.to_owned()), what.to_owned(), at);
+        assert_eq!(
+            said(&shared),
+            [
+                one("Los demás", "theirs", 1),
+                one("Ana", "mine", 5),
+                one("Los demás", "theirs", 9),
+                one("Ana", "mine", 13)
+            ]
+        );
+        let t = shared.read();
+        assert!(t.finished && t.error.is_none() && t.pending.is_empty() && t.any_sound);
+        // the recording has both
+        let loud = |from: f64, to: f64| rms(&t.audio[samples(from)..samples(to)]);
+        assert_eq!(t.audio.len(), theirs.len());
+        assert!(loud(1.5, 2.5) > 0.3 && loud(5.5, 6.5) > 0.1 && loud(7.5, 8.5) == 0.0);
+    }
+
+    #[test]
+    fn whoever_starts_first_goes_first_when_both_speak_at_once() {
+        let shared = Shared::default();
+        // the user is done long after the other, but started before
+        hear(&sound(12.0, &[(3.0, 4.5, THEM)]), &sound(12.0, &[(2.0, 8.0, ME)]), &shared);
+        let order: Vec<_> = said(&shared).into_iter().map(|s| (s.1, s.2)).collect();
+        assert_eq!(order, [("mine".to_owned(), 2), ("theirs".to_owned(), 3)]);
+    }
+
+    #[test]
+    fn a_call_that_starts_late_keeps_its_times() {
+        let shared = Shared::default();
+        let (to, audio) = channel();
+        let theirs = sound(16.0, &[(1.0, 3.0, THEM)]);
+        let mine = sound(16.0, &[(10.0, 12.0, ME)]);
+        for (i, (a, b)) in theirs.chunks(1600).zip(mine.chunks(1600)).enumerate() {
+            // until the eighth second the user isn't heard at all
+            to.send((a.to_vec(), if i < 80 { vec![] } else { b.to_vec() })).unwrap();
+        }
+        drop(to);
+        listen(models(false), audio, Some(()), &Names { user: "Yo".into(), others: "Los demás".into() }, &shared);
+        let t = said(&shared);
+        assert_eq!((t.len(), t[1].0.as_deref(), t[1].2), (2, Some("Yo"), 10), "{t:?}");
+    }
+
+    #[test]
+    fn without_a_call_nobody_is_named() {
+        let shared = Shared::default();
+        hear(&sound(5.0, &[(1.0, 3.0, THEM)]), &[], &shared);
+        assert_eq!(said(&shared), [(None, "theirs".to_owned(), 1)]);
+        // and the user's voice alone doesn't say that the app can be heard
+        let shared = Shared::default();
+        hear(&sound(5.0, &[]), &sound(5.0, &[(1.0, 3.0, ME)]), &shared);
+        assert!(!shared.read().any_sound);
+    }
+
+    #[test]
+    fn stopping_keeps_what_was_heard_and_cancelling_gives_up() {
+        for cancel in [false, true] {
+            let shared = Arc::new(Shared::default());
+            let (to, audio) = channel();
+            to.send((sound(3.0, &[(1.0, 3.0, THEM)]), vec![])).unwrap();
+            if cancel {
+                shared.cancel()
+            } else {
+                shared.stop()
+            }
+            let alive = Arc::new(());
+            let names = Names { user: "Yo".into(), others: "Los demás".into() };
+            // the other side is still there: it ends because it was told to
+            listen(models(false), audio, Some(alive.clone()), &names, &shared);
+            assert!(to.send(Heard::default()).is_err());
+            assert_eq!((said(&shared).len(), Arc::strong_count(&alive)), (usize::from(!cancel), 1));
+            assert!(shared.read().finished);
+        }
+    }
+
+    #[test]
+    fn a_model_that_breaks_says_why() {
+        let shared = Shared::default();
+        let (to, audio) = channel();
+        to.send((sound(4.0, &[(1.0, 2.0, THEM)]), vec![])).unwrap();
+        drop(to);
+        listen(models(true), audio, None::<()>, &Names { user: "Yo".into(), others: "Ellos".into() }, &shared);
+        let t = shared.read();
+        assert_eq!((t.finished, t.error.as_deref()), (true, Some("the model broke")));
+    }
+
+    #[test]
+    fn a_recording_is_read_whole_and_carries_on_where_it_was() {
+        let spoken: Vec<_> = (0..12).map(|i| (f64::from(i) * 10.0 + 1.0, f64::from(i) * 10.0 + 8.0, THEM)).collect();
+        let audio = sound(120.0, &spoken);
+        let whole = Shared::default();
+        whole.edit(|t| t.audio = audio.clone());
+        run_ahead(models(false), &whole);
+        let state = |s: &Shared| {
+            let t = s.read();
+            (t.chunks, t.segments.len(), t.finished, t.progress)
+        };
+        let (chunks, _, finished, progress) = state(&whole);
+        assert!(chunks > 3 && finished && progress.is_none());
+
+        let shared = Arc::new(Shared::default());
+        shared.edit(|t| t.audio = audio);
+        let cancels = Mutex::new(Some((2, shared.clone())));
+        let stopped = Models { recogniser: Arc::new(Pretend { fails: false, cancels }), ..models(false) };
+        run_ahead(stopped, &shared);
+        assert_eq!((state(&shared).0, state(&shared).1), (2, 2));
+        let again = Shared::default();
+        std::mem::swap(&mut *again.read(), &mut *shared.read());
+        run_ahead(models(false), &again);
+        assert_eq!(said(&again), said(&whole));
+        assert_eq!(again.read().audio.len(), samples(120.0));
+    }
+
+    #[test]
+    fn words_can_be_given_to_someone_else() {
+        let shared = Shared::default();
+        hear(&sound(12.0, &[(1.0, 3.0, THEM)]), &sound(12.0, &[(5.0, 7.0, ME)]), &shared);
+        let before = shared.version();
+        shared.give((4.5, 7.5), None, None).unwrap();
+        assert!(shared.version() > before);
+        let t = shared.read();
+        let who: Vec<_> = t.segments.iter().map(|s| s.words[0].speaker.unwrap()).collect();
+        assert!(who[1] != who[0] && !t.speakers.get(who[1]).unwrap().mine, "{who:?}");
+    }
+
+    #[test]
+    fn a_recording_is_written_as_it_was_heard() {
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join("a.wav");
+        write_wav(&path, &[0.0, 0.5, -0.5, 2.0, -2.0]).unwrap();
+        let mut back = hound::WavReader::open(&path).unwrap();
+        assert_eq!((back.spec().sample_rate, back.spec().channels), (16_000, 1));
+        let s: Vec<i16> = back.samples().map(Result::unwrap).collect();
+        assert_eq!(s, [0, 16383, -16383, 32767, -32767]); // too loud is cut, not wrapped around
+    }
 }

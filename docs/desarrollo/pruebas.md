@@ -2,22 +2,31 @@
 
 ```sh
 cargo test --workspace
+node --test crates/web/tests/*.test.mjs
 cargo clippy --workspace --all-targets
 cargo fmt --check
 ```
+
+## Cómo se trabaja: TDD
+
+Todo feature y todo arreglo empieza por un test que falla; después va el código que lo hace pasar. Si algo no tiene tests, se añaden antes de
+cambiarlo. La regla completa está en [`.claude/rules/tdd.md`](../../.claude/rules/tdd.md).
 
 ## Qué cubren
 
 | Dónde | Qué prueba |
 |---|---|
-| `crates/core` | Modo en vivo, cortes, hablantes, maquetación, pausas y exportación |
-| `crates/audio` | Remuestreo y el servidor de pestañas |
-| `crates/engine` | Descargas, carpeta de modelos, catálogo, historial y podcasts |
+| `crates/core` | Modo en vivo, cortes, hablantes, maquetación, pausas, exportación, la onda y las frases repetidas por el eco de una llamada |
+| `crates/audio` | Remuestreo, lectura de archivos, reproductor, el servidor de pestañas y las llamadas: cuándo se incluye tu voz, eco y relojes distintos |
+| `crates/engine` | Descargas, carpeta de modelos, catálogo, historial, podcasts y la transcripción en curso, con un modelo simulado: los dos lados de una llamada, parar, cancelar y continuar |
 | `crates/web/tests` | La página: claves, orígenes, sonido, texto y cierre de sesiones |
+| `crates/web/tests/worklet.test.mjs` | Cómo entrega el navegador el sonido de la pestaña, con la página y con la extensión |
 | `crates/api/tests` | El servidor entero: seguridad, rutas y MCP por HTTP y stdio |
 | `crates/app/src/{themes,skins}.rs` | Formatos, errores con su línea y archivos hostiles |
 | `crates/app/src/ui/theme.rs` | Que todo se lea en todos los temas |
-| `crates/app/src/tests.rs` | Clics y teclado sobre una ventana simulada, incluido el aviso de grabación. Los principales se repiten con cada skin |
+| `crates/app/src/tests.rs` | Clics y teclado sobre una ventana simulada, incluidos el aviso de grabación y tu voz en las llamadas. Los principales se repiten con cada skin |
+| `crates/app/src/tests/actions.rs` | Exportar, borrar, reproducir, hablantes, archivos, podcasts y cada página de los ajustes |
+| `crates/app/src/translation.rs` | Qué frases se traducen y qué pasa con cada respuesta de macOS |
 | `crates/translate/tests` | Traducción real; se salta si faltan los idiomas |
 
 Algunas solo se ejecutan si se piden:
@@ -29,7 +38,12 @@ Algunas solo se ejecutan si se piden:
 | `TRANSCRIBER_TIMES=1` | Medir cuánto tarda en dibujarse una hora de texto |
 | `TRANSCRIBER_WRITE=1` | Regenerar `docs/skin.schema.json` |
 
-No hay pruebas automáticas del micrófono, de la captura de apps ni de la extensión dentro de Chrome: hay que hacerlas a mano.
+Ningún test abre el micrófono, graba la Mac, hace sonar nada ni usa tus datos. Por eso **hay que probar a mano**, antes de cada versión:
+
+- Micrófono, una app y todo el sistema.
+- Una llamada real, con auriculares y sin ellos: que la barra diga «también tu voz» y que el botón la quite.
+- Una pestaña en Chrome, con la página y con la extensión.
+- Los permisos de macOS, al aceptarlos y al rechazarlos.
 
 ## Probar sin la interfaz
 

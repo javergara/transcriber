@@ -1,4 +1,6 @@
 //! Using the app as a person would: clicks and keys on a window that isn't shown.
+mod actions;
+
 use crate::document::{Document, Sound};
 use crate::settings::{self, Source, View};
 use crate::skins::{self, Incoming, Side};
@@ -34,7 +36,9 @@ fn library() -> MutexGuard<'static, ()> {
     for e in history::list() {
         history::delete(&e.id).unwrap();
     }
-    let _ = std::fs::remove_file(transcriber_engine::files::folder().join("settings.json"));
+    for left in ["settings.json", "voices.json"] {
+        let _ = std::fs::remove_file(transcriber_engine::files::folder().join(left));
+    }
     let _ = std::fs::remove_dir_all(skins::skins_folder());
     let _ = std::fs::remove_dir_all(skins::themes_folder());
     write_skin("mirrored", MIRRORED);

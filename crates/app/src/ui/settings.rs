@@ -58,7 +58,7 @@ pub struct SettingsWindow {
     note: SharedString,
     load: Load,
     appearance: Entity<AppearancePage>,
-    my_name: Entity<InputState>,
+    pub my_name: Entity<InputState>,
 }
 
 /// The page with this number, for pictures of them.
@@ -214,7 +214,7 @@ impl SettingsWindow {
 }
 
 impl SettingsWindow {
-    fn new(page: Page, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(page: Page, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hint = "https://huggingface.co/…";
         let address = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
         cx.subscribe(&address, |this, _, e: &InputEvent, cx| {

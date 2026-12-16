@@ -58,3 +58,50 @@ impl Loudness {
         if self.reference == 0.0 { 0.0 } else { ((loudest / self.reference).sqrt() * 0.7).min(1.0) }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tone(seconds: f64, loud: f32) -> Vec<f32> {
+        let n = (seconds * SAMPLE_RATE as f64) as usize;
+        (0..n).map(|i| loud * (i as f32 * 440.0 * std::f32::consts::TAU / SAMPLE_RATE as f32).sin()).collect()
+    }
+
+    #[test]
+    fn silence_is_drawn_flat() {
+        let l = Loudness::of(&[0.0; SAMPLE_RATE]);
+        assert_eq!((l.frames().len(), l.duration(), l.peak(0.0, 1.0)), (100, 1.0, 0.0));
+        assert_eq!(Loudness::default().peak(0.0, 1.0), 0.0);
+    }
+
+    #[test]
+    fn a_quiet_recording_is_drawn_as_tall_as_a_loud_one() {
+        for loud in [0.8, 0.02] {
+            let l = Loudness::of(&[tone(1.0, loud), vec![0.0; SAMPLE_RATE]].concat());
+            assert!((l.peak(0.2, 0.8) - 0.7).abs() < 0.02, "{loud}: {}", l.peak(0.2, 0.8));
+            assert_eq!(l.peak(1.2, 1.8), 0.0);
+        }
+    }
+
+    #[test]
+    fn it_is_measured_against_the_loud_parts() {
+        let l = Loudness::of(&[tone(1.0, 0.05), tone(1.0, 0.5)].concat());
+        assert!((l.peak(1.2, 1.8) - 0.7).abs() < 0.02, "{}", l.peak(1.2, 1.8));
+        assert!(l.peak(0.2, 0.8) < 0.3, "{}", l.peak(0.2, 0.8));
+    }
+
+    #[test]
+    fn it_grows_as_the_sound_comes() {
+        let audio = [tone(1.5, 0.3), tone(1.0, 0.6)].concat();
+        let mut l = Loudness::default();
+        audio.chunks(777).for_each(|c| l.push(c));
+        assert_eq!(l.frames(), Loudness::of(&audio).frames());
+    }
+
+    #[test]
+    fn times_outside_of_it_are_silent() {
+        let l = Loudness::of(&tone(1.0, 0.5));
+        assert_eq!((l.peak(5.0, 6.0), l.peak(0.8, 0.2)), (0.0, l.peak(0.8, 0.8)));
+    }
+}

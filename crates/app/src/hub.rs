@@ -248,7 +248,7 @@ impl Hub {
         let name = format!("{} · {}", s.model().name, if s.device == Device::Gpu { "GPU" } else { "CPU" });
         cx.spawn(async move |this, cx| {
             let result = match load.await {
-                Ok(models) => cx.background_spawn(async move { crate::measure::run(&models.recogniser) }).await,
+                Ok(models) => cx.background_spawn(async move { crate::measure::run(&*models.recogniser) }).await,
                 Err(e) => Err(e),
             };
             let _ = this.update(cx, |this, cx| {

@@ -1,6 +1,6 @@
 //! download <model id | Hugging Face address | file.gguf>: gets a model as the app would, and times it on the GPU.
 use transcriber_engine::models::{look_up, store};
-use transcriber_engine::recogniser::{Device, Recogniser};
+use transcriber_engine::recogniser::{Device, Recognise, Recogniser};
 
 fn main() -> anyhow::Result<()> {
     let wanted = std::env::args().nth(1).expect("a model");

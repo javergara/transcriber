@@ -20,7 +20,7 @@
 1. Una fuente de `audio` entrega sonido mono a 16 kHz por un canal.
 2. `engine/session.rs` lo transcribe en su propio hilo: `listen` en vivo, `run_ahead` para archivos enteros.
 3. `core/live.rs` decide qué trozo transcribir y cuándo confirmarlo; `core/chunker.rs` corta los archivos en silencios.
-4. `engine/recogniser.rs` ejecuta el modelo y `engine/words.rs` obtiene las palabras, según los tiempos que dé.
+4. `engine/recogniser.rs` ejecuta el modelo y `engine/words.rs` obtiene las palabras, según los tiempos que dé. La sesión solo conoce el rasgo `Recognise`, así que los tests usan un modelo simulado.
 5. `core/speakers.rs` asigna cada frase a una voz.
 6. El resultado queda en `Shared`, que la interfaz consulta. La interfaz nunca espera al modelo.
 

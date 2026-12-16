@@ -41,6 +41,17 @@ impl From<&apps::Target> for Caller {
     }
 }
 
+impl Caller {
+    /// Whether an app, by bundle id, is the one the user may be talking through.
+    fn may_be(&self, app: &str) -> bool {
+        match self {
+            Self::App(wanted) => app == wanted,
+            Self::Browser => BROWSERS.iter().any(|b| app.starts_with(b)),
+            Self::Any => true,
+        }
+    }
+}
+
 const BROWSERS: [&str; 10] = [
     "com.google.Chrome",
     "com.microsoft.edgemac",
@@ -59,13 +70,7 @@ pub fn under_way(caller: &Caller) -> Option<Vec<String>> {
     let me = std::process::id() as i32;
     let calling = |p: &&ca::Process| {
         let Ok(pid) = p.pid() else { return false };
-        pid != me
-            && p.is_running_input().unwrap_or(false)
-            && apps::owner(pid).is_some_and(|(id, _)| match caller {
-                Caller::App(wanted) => id == *wanted,
-                Caller::Browser => BROWSERS.iter().any(|b| id.starts_with(b)),
-                Caller::Any => true,
-            })
+        pid != me && p.is_running_input().unwrap_or(false) && apps::owner(pid).is_some_and(|(id, _)| caller.may_be(&id))
     };
     let all = ca::System::processes().unwrap_or_default();
     let calling: Vec<&ca::Process> = all.iter().filter(calling).collect();
@@ -76,7 +81,10 @@ pub fn under_way(caller: &Caller) -> Option<Vec<String>> {
 
 /// The microphone among those a call uses; the user's own choice if it can't be told.
 fn microphone(used: &[String], chosen: Option<String>) -> Option<String> {
-    let all = mic::list();
+    which(&mic::list(), used, chosen)
+}
+
+fn which(all: &[mic::Microphone], used: &[String], chosen: Option<String>) -> Option<String> {
     let same = |m: &&mic::Microphone| used.iter().any(|u| m.id.split_once(':').is_some_and(|(_, id)| id == u));
     all.iter().find(same).map(|m| m.id.clone()).or(chosen)
 }
@@ -319,6 +327,30 @@ mod tests {
 
     fn rms(a: &[f32]) -> f32 {
         (a.iter().map(|s| s * s).sum::<f32>() / a.len().max(1) as f32).sqrt()
+    }
+
+    #[test]
+    fn a_call_is_the_recorded_apps_own() {
+        let slack = Caller::from(&apps::Target::App("com.tinyspeck.slackmacgap".into()));
+        assert!(slack.may_be("com.tinyspeck.slackmacgap"));
+        assert!(!slack.may_be("us.zoom.xos") && !slack.may_be("com.tinyspeck.slackmacgap.other"));
+        for browser in ["com.google.Chrome", "com.google.Chrome.beta", "com.microsoft.edgemac", "com.brave.Browser"] {
+            assert!(Caller::Browser.may_be(browser), "{browser}");
+        }
+        assert!(!Caller::Browser.may_be("com.tinyspeck.slackmacgap"));
+        assert!(Caller::from(&apps::Target::System).may_be("us.zoom.xos"));
+    }
+
+    #[test]
+    fn the_calls_own_microphone_goes_before_the_one_chosen() {
+        let mic = |id: &str| mic::Microphone { id: id.into(), name: id.into() };
+        let all = [mic("coreaudio:BuiltIn"), mic("coreaudio:AirPods:input")];
+        let chosen = Some("coreaudio:BuiltIn".to_owned());
+        let used = |u: &[&str]| which(&all, &u.iter().map(|&u| u.to_owned()).collect::<Vec<_>>(), chosen.clone());
+        assert_eq!(used(&["AirPods:input"]).as_deref(), Some("coreaudio:AirPods:input"));
+        assert_eq!(used(&["Speakers"]), chosen);
+        assert_eq!(used(&[]), chosen);
+        assert_eq!(which(&all, &[], None), None);
     }
 
     #[test]

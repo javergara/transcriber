@@ -19,3 +19,4 @@ objc2-foundation = "0.3"
 
 [dev-dependencies]
 hound = "3"
+tempfile = "3"

@@ -63,3 +63,71 @@ pub fn decode(path: &Path, mut progress: impl FnMut(f64, f64) -> bool) -> Result
     }
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wav(path: &Path, rate: u32, channels: u16, seconds: f32) {
+        let spec = hound::WavSpec {
+            channels,
+            sample_rate: rate,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut out = hound::WavWriter::create(path, spec).unwrap();
+        for i in 0..(rate as f32 * seconds) as usize {
+            let s = 0.5 * (i as f32 * 440.0 * std::f32::consts::TAU / rate as f32).sin();
+            (0..channels).for_each(|_| out.write_sample((s * 32767.0) as i16).unwrap());
+        }
+        out.finalize().unwrap();
+    }
+
+    #[test]
+    fn any_rate_and_channels_become_what_the_models_hear() {
+        let home = tempfile::tempdir().unwrap();
+        for (rate, channels) in [(16_000, 1), (48_000, 2), (44_100, 1)] {
+            let path = home.path().join(format!("año {rate}.wav"));
+            wav(&path, rate, channels, 2.0);
+            let mut told = (0.0, 0.0);
+            let audio = decode(&path, |done, total| {
+                told = (done, total);
+                true
+            })
+            .unwrap();
+            let seconds = audio.len() as f64 / crate::SAMPLE_RATE as f64;
+            assert!((seconds - 2.0).abs() < 0.02, "{rate}: {seconds}");
+            assert!((told.0 - seconds).abs() < 1e-6 && (told.1 - 2.0).abs() < 0.01, "{told:?}");
+            // the same tone: it crosses zero twice in each cycle
+            let middle = &audio[8000..24_000];
+            let crossings = middle.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count();
+            assert!((crossings as i64 - 880).abs() <= 4, "{rate}: {crossings}");
+            let loudest = middle.iter().fold(0.0f32, |a, s| a.max(s.abs()));
+            // macOS adds up the power of two channels: the same in both is 3 dB louder
+            let expected = 0.5 * f32::from(channels).sqrt();
+            assert!((loudest - expected).abs() < 0.02, "{rate}: {loudest}");
+        }
+    }
+
+    #[test]
+    fn what_has_no_sound_says_so() {
+        let home = tempfile::tempdir().unwrap();
+        let text = home.path().join("nota.m4a");
+        std::fs::write(&text, "esto no es un audio").unwrap();
+        assert!(decode(&text, |_, _| true).is_err());
+        assert!(decode(&home.path().join("no-está.wav"), |_, _| true).is_err());
+    }
+
+    #[test]
+    fn it_can_be_given_up() {
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join("largo.wav");
+        wav(&path, 16_000, 1, 60.0);
+        let mut asked = 0;
+        let e = decode(&path, |_, _| {
+            asked += 1;
+            false
+        });
+        assert_eq!((e.unwrap_err().to_string().as_str(), asked), ("cancelled", 1));
+    }
+}
