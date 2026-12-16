@@ -4,6 +4,7 @@ pub mod apps;
 #[cfg(windows)]
 #[path = "windows/apps.rs"]
 pub mod apps;
+pub mod call;
 #[cfg(target_os = "macos")]
 pub mod media;
 #[cfg(windows)]

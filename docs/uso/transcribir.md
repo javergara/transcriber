@@ -22,7 +22,27 @@ Elige uno o varios (⌘O), o arrástralos a la ventana. Sirve cualquier audio o 
 - **Mientras se reproduce:** mejor si el audio mezcla idiomas, porque de la otra forma el modelo puede saltarse frases.
 
 ### Podcast
-En «Archivo», pulsa «Buscar un podcast…». Puedes escribir un nombre o pegar la dirección de un feed o de un episodio.
+En «Archivo», pulsa «Buscar un podcast…». Escribe un nombre, o pega la dirección de un feed o de un episodio, y pulsa Intro. Los resultados
+salen ahí mismo.
+
+## Llamadas
+
+Al grabar una llamada de Slack, Google Meet, Zoom o similares con «App o sistema» o «Pestaña», **también se incluye tu voz**. No hay que
+configurar nada: si la app que grabas está usando el micrófono, Transcriber lo escucha también, solo mientras dura.
+
+- Tus frases salen como «Yo». Puedes poner tu nombre en Ajustes › General.
+- La barra de grabación dice «también tu voz». El botón del micrófono, a su lado, la quita o la vuelve a incluir.
+- Para no incluirla nunca, desactiva «Incluir mi voz en las llamadas» en Ajustes › General.
+- La primera vez, macOS pide permiso para el micrófono.
+- En [Windows](../windows.md) todavía no: se graba solo a los demás.
+
+**Silenciarte en la llamada no siempre te silencia en Transcriber.** Algunas apps siguen usando el micrófono mientras estás en silencio.
+Para decir algo que no quieras grabar, usa el botón de Transcriber.
+
+**Mejor con auriculares.** Sin ellos también funciona, porque se resta lo que sale por los altavoces, pero si habláis a la vez y los
+altavoces están altos, pueden perderse palabras tuyas.
+
+Avisa siempre a los demás de que estás transcribiendo.
 
 ## Opciones
 
@@ -38,4 +58,5 @@ En «Archivo», pulsa «Buscar un podcast…». Puedes escribir un nombre o pega
 - El texto gris todavía puede cambiar. Se confirma tras un segundo de silencio.
 - Puedes abrir otra transcripción; la grabación sigue en «En curso».
 - Solo puede haber una grabación a la vez, pero sí varios archivos transcribiéndose.
-- Para terminar, pulsa «Detener» (⌘R). La grabación se guarda con la transcripción.
+- Para terminar, pulsa «Detener» (⌘R). La grabación se guarda con la transcripción, y recibe un
+  [nombre según lo que se dijo](biblioteca.md#nombres-sugeridos).

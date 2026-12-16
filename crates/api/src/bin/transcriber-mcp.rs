@@ -5,7 +5,7 @@ use std::net::{Ipv4Addr, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
-use transcriber_api::{CLIENT, PORT, key_file};
+use transcriber_api::{CLIENT, key_file};
 
 const OPENING: Duration = Duration::from_secs(25);
 /// Longer than the user has to answer about a recording.
@@ -19,7 +19,7 @@ struct Session {
 }
 
 fn port() -> u16 {
-    std::env::var("TRANSCRIBER_API_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(PORT)
+    transcriber_api::port()
 }
 
 fn is_up() -> bool {

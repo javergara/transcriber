@@ -12,6 +12,7 @@ use gpui_kit::component::menu::DropdownMenu;
 use gpui_kit::component::{ActiveTheme, Disableable, Selectable, Sizable};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
+use transcriber_audio::call::State;
 
 /// The title, while it's being changed.
 pub struct Titling(pub Entity<InputState>);
@@ -168,7 +169,7 @@ impl Document {
 
     fn problem_bar(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let silent = self.is_silent(cx);
-        let problem = self.problem.clone().or(silent)?;
+        let problem = self.problem.clone().or(silent).or_else(|| self.is_unheard())?;
         let fix = problem.fix.map(|fix| {
             let (label, action): (_, fn(&mut App)) = match fix {
                 Fix::MicrophonePermission => (tr("Abrir Ajustes del Sistema", "Open System Settings"), |cx| {
@@ -206,6 +207,16 @@ impl Document {
                     )))
                 }),
         )
+    }
+
+    /// There's a call, and the user's own voice can't be heard.
+    fn is_unheard(&self) -> Option<crate::document::Problem> {
+        let text = tr(
+            "Tu voz no se está grabando: Transcriber no puede usar el micrófono.",
+            "Your voice isn't being recorded: Transcriber can't use the microphone.",
+        );
+        let problem = crate::document::Problem { text: text.into(), fix: Some(Fix::MicrophonePermission) };
+        (self.voice.state() == State::Denied).then_some(problem)
     }
 
     /// Nothing but digital silence is arriving: most likely a permission is missing.

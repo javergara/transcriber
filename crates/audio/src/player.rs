@@ -57,3 +57,49 @@ impl Player {
         self.player.seek_to_time_with_tolerance(cm::Time::with_secs(seconds.max(0.0), 16_000), exact, exact);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Nothing is ever heard: the file is silent, and muted too.
+    fn silent(home: &Path) -> Player {
+        let path = home.join("silencio.wav");
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: 16_000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut out = hound::WavWriter::create(&path, spec).unwrap();
+        (0..160_000).for_each(|_| out.write_sample(0i16).unwrap());
+        out.finalize().unwrap();
+        let mut player = Player::open(&path).unwrap();
+        player.player.set_muted(true);
+        player
+    }
+
+    #[test]
+    fn it_starts_still_at_the_beginning() {
+        let home = tempfile::tempdir().unwrap();
+        let p = silent(home.path());
+        assert_eq!((p.is_playing(), p.position(), p.speed()), (false, 0.0, 1.0));
+    }
+
+    #[test]
+    fn the_speed_chosen_waits_until_it_plays() {
+        let home = tempfile::tempdir().unwrap();
+        let mut p = silent(home.path());
+        p.set_speed(1.5);
+        p.hurry(3.0); // nor does hurrying start it
+        assert_eq!((p.speed(), p.player.rate()), (1.5, 0.0));
+        p.play();
+        assert_eq!((p.is_playing(), p.player.rate()), (true, 1.5));
+        p.hurry(2.0);
+        assert_eq!((p.speed(), p.player.rate()), (1.5, 3.0)); // what was chosen is kept
+        p.hurry(1.0);
+        assert_eq!(p.player.rate(), 1.5);
+        p.pause();
+        assert_eq!((p.is_playing(), p.player.rate()), (false, 0.0));
+    }
+}

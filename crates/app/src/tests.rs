@@ -1,4 +1,8 @@
 //! Using the app as a person would: clicks and keys on a window that isn't shown.
+mod actions;
+mod folders;
+mod programs;
+
 use crate::document::{Document, Sound};
 use crate::platform::KEYS;
 use crate::settings::{self, Source, View};
@@ -35,7 +39,9 @@ fn library() -> MutexGuard<'static, ()> {
     for e in history::list() {
         history::delete(&e.id).unwrap();
     }
-    let _ = std::fs::remove_file(transcriber_engine::files::folder().join("settings.json"));
+    for left in ["settings.json", "voices.json", "history/folders.json"] {
+        let _ = std::fs::remove_file(transcriber_engine::files::folder().join(left));
+    }
     let _ = std::fs::remove_dir_all(skins::skins_folder());
     let _ = std::fs::remove_dir_all(skins::themes_folder());
     write_skin("mirrored", MIRRORED);
@@ -108,8 +114,11 @@ in_every_skin!(
     the_library_is_opened_searched_and_renamed,
     panels_and_views_answer_to_the_keyboard,
     the_first_use_offers_models_and_the_start_screen_sources,
-    nothing_is_recorded_without_a_yes
+    nothing_is_recorded_without_a_yes,
+    transcripts_are_put_in_folders,
+    a_call_is_named_when_it_ends
 );
+use folders::{a_call_is_named_when_it_ends, transcripts_are_put_in_folders};
 
 struct Screen<'a> {
     cx: &'a mut TestAppContext,
@@ -503,4 +512,39 @@ fn the_extension_is_only_used_when_asked_for(cx: &mut TestAppContext) {
     assert_eq!(s.with(|_, cx| settings::get(cx).source), Source::Tab);
     // choosing a tab is enough for the page: nothing listens for the extension until it's unfolded
     assert!(s.with(|_, cx| settings::get(cx).tab_code.is_none() && !crate::browser::is_on(cx)));
+}
+
+#[gpui_kit::test]
+fn the_users_voice_is_shown_and_can_be_left_out(cx: &mut TestAppContext) {
+    use transcriber_audio::call::State;
+    let _turn = library();
+    keep("a", "Llamada", "hola a todos.", 10);
+    let mut s = Screen::open(cx, true);
+    s.click_at(("entry", 0));
+    // a recording as it looks: nothing is listened to
+    let document = s.app(|this, _, cx| {
+        let document = this.current.clone().unwrap();
+        document.update(cx, |d, _| {
+            d.shared.edit(|t| t.finished = false);
+            (d.entry.kind, d.phase) = (Kind::App, crate::document::Phase::Running);
+        });
+        this.running.push(document.clone());
+        document
+    });
+    let voice = s.with(|_, cx| document.read(cx).voice.clone());
+    assert!(voice.is_wanted());
+    voice.set(State::Heard);
+    s.settle();
+    s.click("my-voice");
+    assert!(!voice.is_wanted());
+    voice.set(State::LeftOut);
+    s.settle();
+    s.click("my-voice");
+    assert!(voice.is_wanted());
+    // and it's the setting that says how the next ones start
+    s.with(|_, cx| settings::change(cx, |s| (s.my_voice, s.my_name) = (false, "Ana".into())));
+    assert_eq!(s.with(|_, cx| settings::get(cx).names().user), "Ana");
+    let entry = history::list()[0].clone();
+    let next = s.with(|_, cx| cx.new(|cx| Document::open(entry, cx)));
+    assert!(!s.with(|_, cx| next.read(cx).voice.is_wanted()));
 }

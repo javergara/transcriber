@@ -22,6 +22,15 @@ use tokio::sync::oneshot;
 use transcriber_engine::files;
 
 pub const PORT: u16 = 47814;
+/// Where the app listens: the usual port, or the one in `TRANSCRIBER_API_PORT`.
+pub fn port() -> u16 {
+    port_in(std::env::var("TRANSCRIBER_API_PORT").ok())
+}
+
+fn port_in(told: Option<String>) -> u16 {
+    told.and_then(|p| p.parse().ok()).unwrap_or(PORT)
+}
+
 /// The header by which the bundled MCP program says who it works for.
 pub const CLIENT: &str = "x-transcriber-client";
 
@@ -70,6 +79,12 @@ pub enum Call {
         title: String,
         reply: Reply<()>,
     },
+    /// To a folder, by id, or out of any.
+    Move {
+        id: String,
+        folder: Option<String>,
+        reply: Reply<()>,
+    },
     NameSpeaker {
         id: String,
         speaker: usize,
@@ -99,6 +114,8 @@ pub struct Logged {
 const LOG: usize = 50;
 
 pub struct Server {
+    /// Where it listens.
+    pub port: u16,
     pub calls: Receiver<Call>,
     log: Arc<Mutex<VecDeque<Logged>>>,
     key: Arc<Mutex<String>>,
@@ -117,14 +134,25 @@ pub(crate) struct State {
 impl State {
     pub fn note(&self, client: &str, what: String, allowed: bool) {
         let mut log = self.log.lock().unwrap_or_else(|e| e.into_inner());
-        log.push_front(Logged { at: SystemTime::now(), client: client.into(), what, allowed });
-        log.truncate(LOG);
+        note(&mut log, Logged { at: SystemTime::now(), client: client.into(), what, allowed });
     }
 }
 
+/// Adds a request, in the place of the same one if its client has only been repeating itself since: one that looks every
+/// minute doesn't push out what others did.
+fn note(log: &mut VecDeque<Logged>, new: Logged) {
+    let mine = log.iter().take_while(|l| l.client == new.client).count();
+    if let Some(i) = log.iter().take(mine).position(|l| l.what == new.what && l.allowed == new.allowed) {
+        log.remove(i);
+    }
+    log.push_front(new);
+    log.truncate(LOG);
+}
+
 impl Server {
-    pub fn start(key: String) -> Result<Self> {
-        Self::start_on(TcpListener::bind((Ipv4Addr::LOCALHOST, PORT)).context("another Transcriber may be open")?, key)
+    /// At a port; 0 for any that's free.
+    pub fn start(port: u16, key: String) -> Result<Self> {
+        Self::start_on(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).context("another Transcriber may be open")?, key)
     }
 
     pub fn start_on(listener: TcpListener, key: String) -> Result<Self> {
@@ -148,7 +176,7 @@ impl Server {
                 }
             });
         })?;
-        Ok(Self { calls, log, key, _stop: stop })
+        Ok(Self { port, calls, log, key, _stop: stop })
     }
 
     /// The latest requests, newest first.
@@ -199,4 +227,43 @@ fn write_private(path: &Path, text: &str) -> Result<()> {
     file.write_all(text.as_bytes())?;
     std::fs::rename(partial, path)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_same_asked_again_and_again_is_told_once() {
+        let mut log = VecDeque::new();
+        let mut ask = |client: &str, what: &str, allowed| {
+            note(&mut log, Logged { at: SystemTime::now(), client: client.into(), what: what.into(), allowed });
+            log.iter().map(|l: &Logged| format!("{} {} {}", l.client, l.what, l.allowed)).collect::<Vec<_>>()
+        };
+        ask("Claude", "search", true);
+        ask("Obsidian", "list", true);
+        ask("Obsidian", "folders", true);
+        ask("Obsidian", "list", true);
+        // the latest goes first, and what others did isn't pushed out
+        assert_eq!(
+            ask("Obsidian", "folders", true),
+            ["Obsidian folders true", "Obsidian list true", "Claude search true"]
+        );
+        // being turned down is another thing
+        assert_eq!(ask("Obsidian", "folders", false).len(), 4);
+        // and once someone else asks, what comes later is new
+        ask("Claude", "read", true);
+        assert_eq!(ask("Obsidian", "list", true).len(), 6);
+        for i in 0..200 {
+            ask("Claude", &format!("read {i}"), true);
+        }
+        assert_eq!(ask("Claude", "end", true).len(), LOG);
+    }
+
+    #[test]
+    fn the_port_can_be_another_if_its_a_port() {
+        assert_eq!(port_in(None), PORT);
+        assert_eq!(port_in(Some("5000".into())), 5000);
+        assert_eq!(port_in(Some("x".into())), PORT);
+    }
 }

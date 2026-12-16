@@ -4,9 +4,12 @@ App nativa de macOS y Windows que transcribe en tu equipo, sin enviar el audio a
 [Earshot](https://github.com/rjwittams/earshot).
 
 - **Fuentes:** micrófono, una app o todo el sistema, una sola pestaña de Chrome, archivos de audio o vídeo y podcasts.
+- **Llamadas:** en Slack, Meet o Zoom se transcribe a todos, también a ti, con tu nombre en cada frase tuya.
+- **Orden:** carpetas para tus transcripciones, y un nombre sugerido según lo que se dijo en cada llamada.
 - **Modelos:** Cohere Transcribe 2, Whisper, Parakeet y otros, en GPU o CPU, en la carpeta que elijas.
 - **Resultado:** hablantes con nombre, tiempos por palabra, traducción, subtítulos y búsqueda en todo lo transcrito.
 - **Aspecto:** temas y skins que cualquiera puede crear, en formatos que ya usan otras apps.
+- **Obsidian:** tus llamadas como notas, resumidas por Claude Code, Hermes o el agente que elijas.
 - **Integraciones:** servidor MCP para Claude y otros, y una API para tus scripts.
 
 ## Descargar
@@ -19,6 +22,9 @@ App nativa de macOS y Windows que transcribe en tu equipo, sin enviar el audio a
 3. Ve a Ajustes del Sistema › Privacidad y seguridad y pulsa «Abrir igualmente».
 
 Todas las versiones están en [Releases](https://github.com/mavalderrama/transcriber/releases).
+
+**¿Usas Obsidian?** Descarga también el [plugin](https://github.com/mavalderrama/transcriber/releases/latest/download/transcriber-obsidian.zip) y sigue
+[su guía](docs/integraciones/obsidian.md#instalar).
 
 **Windows:** Windows 10 (2004 o posterior) u 11, x64. Cómo instalarla, transcribir una reunión de Teams y compilarla, en
 [Windows](docs/windows.md).
@@ -39,10 +45,10 @@ Necesita macOS 26 o posterior, un Mac con Apple Silicon y las Command Line Tools
 | Guía | Qué explica |
 |---|---|
 | [Primeros pasos](docs/uso/primeros-pasos.md) | La primera vez, los permisos y las partes de la ventana |
-| [Transcribir](docs/uso/transcribir.md) | Cada fuente y las opciones de transcripción |
+| [Transcribir](docs/uso/transcribir.md) | Cada fuente, las llamadas y las opciones de transcripción |
 | [Leer, traducir y exportar](docs/uso/leer-y-exportar.md) | Vistas, reproducción, traducción y formatos |
 | [Hablantes](docs/uso/hablantes.md) | Poner nombres, corregir y reconocer voces |
-| [Biblioteca](docs/uso/biblioteca.md) | Buscar, renombrar, borrar y retomar |
+| [Biblioteca](docs/uso/biblioteca.md) | Carpetas, nombres sugeridos, buscar, renombrar, borrar y retomar |
 | [Apariencia](docs/uso/apariencia.md) | Temas y skins: elegir, crear y compartir |
 | [Atajos](docs/uso/atajos.md) | Todos los atajos de teclado |
 
@@ -57,6 +63,7 @@ Necesita macOS 26 o posterior, un Mac con Apple Silicon y las Command Line Tools
 | Guía | Qué explica |
 |---|---|
 | [Chrome](docs/integraciones/chrome.md) | Capturar una sola pestaña, sin instalar nada o con la extensión |
+| [Obsidian](docs/integraciones/obsidian.md) | Tus llamadas como notas, con un agente que las resume |
 | [MCP](docs/integraciones/mcp.md) | Usar Transcriber desde Claude, Cursor y otros |
 | [API](docs/integraciones/api.md) | Usarlo desde tus scripts |
 | [Enlaces](docs/integraciones/enlaces.md) | Enlaces `transcriber://` con ajustes |

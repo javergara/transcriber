@@ -2,7 +2,8 @@
 
 ## Qué sale de tu Mac
 
-El audio y las transcripciones se procesan en tu Mac, y la app no tiene telemetría. Solo usa internet cuando tú:
+El audio y las transcripciones se procesan en tu Mac, y la app no tiene telemetría. Los nombres sugeridos también: los hace el modelo de
+lenguaje de macOS en tu Mac, sin usar la nube de Apple. Solo usa internet cuando tú:
 
 | Acción | Con quién conecta |
 |---|---|
@@ -10,6 +11,8 @@ El audio y las transcripciones se procesan en tu Mac, y la app no tiene telemetr
 | Buscas un podcast | El directorio de Apple y el servidor del podcast |
 | Añades una skin o un tema desde un enlace | El sitio que indiques, como GitHub |
 | Descargas un idioma de traducción | Apple, a través de macOS |
+
+Con el plugin de [Obsidian](integraciones/obsidian.md#privacidad), el texto de las llamadas que resumas va al proveedor del agente que elijas.
 
 **Excepción importante:** si conectas un LLM en la nube por [MCP](integraciones/mcp.md), como Claude, lo que lea de tus
 transcripciones va a su proveedor.
@@ -22,7 +25,7 @@ En `~/Library/Application Support/Transcriber` (en Windows, `%APPDATA%\Transcrib
 |---|---|
 | `models/` | Modelos, salvo que elijas otra carpeta |
 | `models.json` | La carpeta elegida y los modelos que añadiste |
-| `history/` | Transcripciones y grabaciones (`.json`, `.txt`, `.wav`) |
+| `history/` | Transcripciones y grabaciones (`.json`, `.txt`, `.wav`), y tus carpetas (`folders.json`) |
 | `podcasts/` | Episodios descargados |
 | `voices.json` | Voces con nombre |
 | `themes/`, `skins/` | Temas y skins que añadas o crees |
@@ -30,6 +33,11 @@ En `~/Library/Application Support/Transcriber` (en Windows, `%APPDATA%\Transcrib
 | `api-key` | Clave de la API; solo la puede leer tu usuario |
 
 Nada de esto se cifra aparte: lo protege tu cuenta de macOS y FileVault, si lo usas.
+
+## Tu micrófono
+
+Se escucha cuando grabas con la fuente «Micrófono» y, al grabar una app o una pestaña, solo mientras esa app lo usa, como en una llamada.
+Siempre se ve en la barra de grabación y en el indicador naranja de macOS. Se puede desactivar en Ajustes › General.
 
 ## Quién puede entrar
 

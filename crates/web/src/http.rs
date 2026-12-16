@@ -99,6 +99,7 @@ enum Hello {
 enum Asked {
     Start { rate: f64 },
     Stop {},
+    Mute {},
 }
 
 /// A connection counted as open for as long as this lives.
@@ -163,6 +164,11 @@ async fn talk(mut ws: WebSocket, state: Arc<State>, browser: String) -> Result<(
                             return Ok(());
                         }
                         sharing = Sharing::Asked(answer, rate, Instant::now());
+                    }
+                    Ok(Asked::Mute {}) => {
+                        if let Some(live) = lock(&session.live).as_ref() {
+                            live.mute();
+                        }
                     }
                     Ok(Asked::Stop {}) => sharing = Sharing::No, // the transcript ends with its sound
                     _ => return Ok(()),

@@ -2,6 +2,7 @@
 //!
 //! Much of this is a Rust port of Earshot (github.com/rjwittams/earshot, Apache 2.0); see NOTICE.
 
+pub mod call;
 pub mod chunker;
 pub mod export;
 pub mod fbank;
@@ -12,6 +13,7 @@ pub mod live;
 pub mod loudness;
 pub mod silence;
 pub mod speakers;
+pub mod title;
 pub mod types;
 
 pub const SAMPLE_RATE: usize = 16_000;

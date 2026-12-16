@@ -2,6 +2,7 @@
 use crate::hub::{hub, use_model};
 use crate::i18n::{fill, keys, size, tr};
 use crate::measure::{Load, memory};
+use crate::naming::{Naming, why};
 use crate::outside::Api;
 use crate::settings;
 use crate::ui::appearance::AppearancePage;
@@ -22,6 +23,7 @@ use std::time::Duration;
 use transcriber_engine::models::{self, CATALOG, HubFile, Model, Times, VOICE, store};
 use transcriber_engine::recogniser::Device;
 use transcriber_engine::{files, history, session};
+use transcriber_translate::title::Status;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Page {
@@ -58,6 +60,9 @@ pub struct SettingsWindow {
     note: SharedString,
     load: Load,
     appearance: Entity<AppearancePage>,
+    pub my_name: Entity<InputState>,
+    /// Whether names can be suggested.
+    titles: Status,
 }
 
 /// The page with this number, for pictures of them.
@@ -193,6 +198,11 @@ fn change_folder(to: Option<PathBuf>, window: &mut Window, cx: &mut App) {
     });
 }
 
+fn can_name(cx: &mut App) -> Status {
+    let status = cx.default_global::<Naming>().status.clone();
+    status(None)
+}
+
 fn all_models() -> Vec<Model> {
     store().speech().into_iter().chain(store().find(VOICE)).collect()
 }
@@ -210,7 +220,7 @@ impl SettingsWindow {
 }
 
 impl SettingsWindow {
-    fn new(page: Page, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(page: Page, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hint = "https://huggingface.co/…";
         let address = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
         cx.subscribe(&address, |this, _, e: &InputEvent, cx| {
@@ -238,14 +248,38 @@ impl SettingsWindow {
             }
         })
         .detach();
+        let own = settings::get(cx).my_name.clone();
+        let my_name = cx.new(|cx| InputState::new(window, cx).default_value(own).placeholder(tr("Yo", "Me")));
+        cx.subscribe(&my_name, |_, input, e: &InputEvent, cx| {
+            if matches!(e, InputEvent::Change) {
+                let name = input.read(cx).value().trim().to_owned();
+                settings::change(cx, |s| s.my_name = name);
+            }
+        })
+        .detach();
+        cx.observe_window_activation(window, |this, _, cx| {
+            this.titles = can_name(cx); // it may have been turned on meanwhile
+            cx.notify();
+        })
+        .detach();
         let appearance = cx.new(|cx| AppearancePage::new(window, cx));
         cx.on_release(|this, cx| this.appearance.update(cx, |a, cx| a.stop_editing(cx))).detach();
-        Self { page, address, found: vec![], looking: false, note: "".into(), load: Load::new(), appearance }
+        Self {
+            page,
+            address,
+            found: vec![],
+            looking: false,
+            note: "".into(),
+            load: Load::new(),
+            appearance,
+            my_name,
+            titles: can_name(cx),
+        }
     }
 
     fn go_to(&mut self, page: Page, cx: &mut Context<Self>) {
         self.appearance.update(cx, |a, cx| a.stop_editing(cx));
-        self.page = page;
+        (self.page, self.titles) = (page, can_name(cx));
         cx.notify();
     }
 
@@ -273,23 +307,89 @@ impl SettingsWindow {
     }
 
     fn general(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        div().flex().flex_col().gap(theme::space(5.)).child(heading(tr("ATAJOS", "SHORTCUTS"), cx)).child(
-            card(cx).p(theme::space(4.)).gap(theme::space(2.)).children(
-                [
-                    (tr("Nueva transcripción", "New transcript"), "⌘N"),
-                    (tr("Abrir archivos", "Open files"), "⌘O"),
-                    (tr("Grabar o detener", "Record or stop"), "⌘R"),
-                    (tr("Buscar", "Search"), "⌘F"),
-                    (tr("Reproducir o pausar", "Play or pause"), tr("Espacio", "Space")),
-                    (tr("Copiar el texto", "Copy the text"), "⇧⌘C"),
-                    (tr("Exportar", "Export"), "⌘E"),
-                    (tr("Barra lateral", "Sidebar"), "⌥⌘S"),
-                    (tr("Hablantes y detalles", "Speakers and details"), "⌥⌘I"),
-                    (tr("Pantalla completa", "Full screen"), "⌃⌘F"),
-                ]
-                .map(|(what, key)| fact(what, keys(key), cx)),
-            ),
-        )
+        let on = settings::get(cx).my_voice;
+        let calls = card(cx)
+            .p(theme::space(4.))
+            .gap(theme::space(3.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(tr("Incluir mi voz en las llamadas", "Include my voice in calls"))
+                    .child(
+                        Switch::new("my-voice")
+                            .checked(on)
+                            .on_click(|on: &bool, _, cx| settings::change(cx, |s| s.my_voice = *on)),
+                    ),
+            )
+            .child(note(
+                tr(
+                    "Al grabar una app o una pestaña, tu micrófono se escucha solo mientras esa app lo usa. Siempre se ve al grabar, y ahí puedes quitarlo.",
+                    "While recording an app or a tab, your microphone is heard only while that app uses it. It always shows as you record, and you can leave it out there.",
+                ),
+                cx,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(tr("Mi nombre en las transcripciones", "My name in transcripts"))
+                    .child(div().w(px(200.)).child(Input::new(&self.my_name).small())),
+            );
+        let calls =
+            div().flex().flex_col().gap(theme::space(3.)).child(heading(tr("LLAMADAS", "CALLS"), cx)).child(calls);
+        let names = card(cx)
+            .p(theme::space(4.))
+            .gap(theme::space(3.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(tr("Poner nombre a las grabaciones al terminar", "Name recordings once they end"))
+                    .child(
+                        Switch::new("name-them")
+                            .checked(settings::get(cx).name_them)
+                            .on_click(|on: &bool, _, cx| settings::change(cx, |s| s.name_them = *on)),
+                    ),
+            )
+            .child(note(
+                tr(
+                    "Según lo que se dijo, con el modelo de lenguaje de macOS: nada sale de esta Mac. Puedes volver al nombre anterior con clic derecho en la lista.",
+                    "After what was said, with macOS's language model: nothing leaves this Mac. Right-click it in the list to go back to the name it had.",
+                ),
+                cx,
+            ))
+            .children(why(self.titles).map(|w| note(w, cx).text_color(cx.theme().foreground)));
+        let names =
+            div().flex().flex_col().gap(theme::space(3.)).child(heading(tr("NOMBRES", "NAMES"), cx)).child(names);
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::space(5.))
+            // both are macOS's: the voice through Core Audio, the names from its language model
+            .children(cfg!(target_os = "macos").then_some(calls))
+            .children(cfg!(target_os = "macos").then_some(names))
+            .child(heading(tr("ATAJOS", "SHORTCUTS"), cx))
+            .child(
+                card(cx).p(theme::space(4.)).gap(theme::space(2.)).children(
+                    [
+                        (tr("Nueva transcripción", "New transcript"), "⌘N"),
+                        (tr("Abrir archivos", "Open files"), "⌘O"),
+                        (tr("Grabar o detener", "Record or stop"), "⌘R"),
+                        (tr("Buscar", "Search"), "⌘F"),
+                        (tr("Reproducir o pausar", "Play or pause"), tr("Espacio", "Space")),
+                        (tr("Copiar el texto", "Copy the text"), "⇧⌘C"),
+                        (tr("Exportar", "Export"), "⌘E"),
+                        (tr("Barra lateral", "Sidebar"), "⌥⌘S"),
+                        (tr("Hablantes y detalles", "Speakers and details"), "⌥⌘I"),
+                        (tr("Pantalla completa", "Full screen"), "⌃⌘F"),
+                    ]
+                    .map(|(what, key)| fact(what, keys(key), cx)),
+                ),
+            )
     }
 
     fn models(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -664,7 +764,10 @@ impl SettingsWindow {
             .unwrap_or_default()
             .with_file_name(format!("transcriber-mcp{}", std::env::consts::EXE_SUFFIX));
         let program = program.display().to_string();
-        let address = format!("http://127.0.0.1:{}", transcriber_api::PORT);
+        let address = format!(
+            "http://127.0.0.1:{}",
+            api.and_then(|a| a.server.as_ref()).map_or(transcriber_api::PORT, |s| s.port)
+        );
         let copy = |id: &'static str,
                     label: &'static str,
                     about: &'static str,

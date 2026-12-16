@@ -35,7 +35,7 @@ Para repartir la app a otras personas haría falta una cuenta de Apple Developer
 |---|---|
 | `TRANSCRIBER_HOME` | Otra carpeta de datos. Útil para probar sin tocar la tuya |
 | `TRANSCRIBER_LANG` | Forzar el idioma de la interfaz: `es` o `en` |
-| `TRANSCRIBER_API_PORT` | El puerto al que se conecta `transcriber-mcp` |
+| `TRANSCRIBER_API_PORT` | El puerto de la API, para la app, `transcriber-mcp` y el plugin de Obsidian |
 | `TRANSCRIBER_IDENTITY` | El certificado con el que firma `bundle.sh` |
 
 Las de capturas están en [Pruebas](pruebas.md#capturas-de-la-interfaz).

@@ -7,6 +7,7 @@ use crate::workspace::Workspace;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::dialog::{DialogFooter, DialogId};
 use gpui_kit::component::{ActiveTheme, Disableable, WindowExt};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use std::time::{Duration, Instant};
 use transcriber_api::ops::{Job, JobState, Recording};
@@ -22,10 +23,17 @@ const TOO_SOON: Duration = Duration::from_millis(900);
 const JOBS: usize = 50;
 
 /// The server, while it's on.
-#[derive(Default)]
 pub struct Api {
+    /// Where it will listen.
+    pub port: u16,
     pub server: Option<Server>,
     pub error: Option<String>,
+}
+
+impl Default for Api {
+    fn default() -> Self {
+        Self { port: transcriber_api::port(), server: None, error: None }
+    }
 }
 
 impl Global for Api {}
@@ -52,7 +60,7 @@ impl Workspace {
         if !on {
             (api.server, api.error) = (None, None);
         } else if api.server.is_none() && api.error.is_none() {
-            match transcriber_api::key().and_then(Server::start) {
+            match transcriber_api::key().and_then(|key| Server::start(api.port, key)) {
                 Ok(server) => api.server = Some(server),
                 Err(e) => api.error = Some(format!("{e:#}")),
             }
@@ -81,6 +89,11 @@ impl Workspace {
             Call::Rename { id, title, reply } => {
                 self.rename(&id, &title, cx);
                 let _ = reply.send(Ok(()));
+            }
+            Call::Move { id, folder, reply } => {
+                let moved = history::move_to(&id, folder.as_deref());
+                let _ = reply.send(moved.map_err(|e| Refusal::new(404, format!("{e:#}"))));
+                self.look_up(cx);
             }
             Call::NameSpeaker { id, speaker, name, reply } => {
                 let _ = reply.send(self.name_speaker(&id, speaker, &name, cx));
@@ -122,14 +135,20 @@ impl Workspace {
         }
         let entry = Entry::for_file(&path, &s.model().id, &options).map_err(|e| Refusal::new(400, format!("{e:#}")))?;
         let known = history::find(&entry.id);
-        let document = match (self.open_document(&entry.id, cx), known) {
+        // one that is open but was left unfinished goes on, as it would from the library
+        let open = self.open_document(&entry.id, cx).filter(|d| d.read(cx).is_running() || d.read(cx).entry.complete);
+        let document = match (open, known) {
             (Some(open), _) => open,
             (None, Some(known)) if known.complete => cx.new(|cx| Document::open(known, cx)),
             (None, known) => {
                 let entry = Entry { audio: Some(path.clone()), kind: Kind::File, ..known.unwrap_or(entry) };
+                let id = entry.id.clone();
                 let document = cx.new(|cx| Document::start(entry, Sound::File(path), false, options.language, cx));
                 self.watch(&document, window, cx);
                 self.running.push(document.clone());
+                if self.current.as_ref().is_some_and(|c| c.read(cx).entry.id == id) {
+                    self.show(Some(document.clone()), window, cx);
+                }
                 document
             }
         };
@@ -156,8 +175,10 @@ impl Workspace {
             JobState::Done => 1.0,
             _ => d.shared.read().progress.unwrap_or(0.0),
         };
+        // what was done before it ended is kept, even if it was never on screen
+        let words = !d.shared.read().segments.is_empty();
         let transcript_id =
-            (state != JobState::Running && !d.shown.is_empty() || state == JobState::Done).then(|| d.entry.id.clone());
+            (state != JobState::Running && words || state == JobState::Done).then(|| d.entry.id.clone());
         Ok(Job { id: id.clone(), state, progress, transcript_id, error })
     }
 
@@ -210,6 +231,7 @@ impl Workspace {
             (_, None) => return drop(reply.send(Err(Refusal::new(404, "there's no such source; see list_sources")))),
             (_, Some(name)) => name,
         };
+        let with_me = matches!(source, Source::App(_)) && settings::get(cx).my_voice;
         let app = cx.entity();
         let since = Instant::now();
         let (who, what) = (client.clone(), name.clone());
@@ -241,6 +263,12 @@ impl Workspace {
                                     ),
                                     &who,
                                 ))
+                                .when(with_me, |d| {
+                                    d.child(tr(
+                                        "Si estás en una llamada, también se grabará tu voz.",
+                                        "If you're in a call, your voice will be recorded too.",
+                                    ))
+                                })
                                 .child(theme::note(
                                     fill(
                                         tr("Sin respuesta, será que no en {} s.", "With no answer, it's a no in {} s."),

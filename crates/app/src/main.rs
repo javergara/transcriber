@@ -6,6 +6,7 @@ mod hub;
 mod i18n;
 mod link;
 mod measure;
+mod naming;
 mod outside;
 mod platform;
 mod settings;
@@ -61,6 +62,7 @@ pub fn begin(cx: &mut App) {
     skins::watch(cx);
     theme::apply(None, cx);
     hub::start(cx);
+    cx.set_global(naming::Naming::default());
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.on_action(|_: &OpenSettings, cx| ui::settings::open(ui::settings::Page::General, cx));
     cx.on_action(|_: &OriginalLook, cx| theme::choose_base(cx));
@@ -210,7 +212,8 @@ impl Render for Workspace {
                     (d.selection, d.titling) = (None, None);
                     cx.notify();
                 });
-                this.renaming = None;
+                (this.renaming, this.folder_named) = (None, None);
+                this.relist(cx);
                 this.focus.focus(window, cx);
                 cx.notify();
             }))

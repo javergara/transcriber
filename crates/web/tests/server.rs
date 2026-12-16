@@ -165,6 +165,12 @@ fn a_tab_is_heard_and_its_words_shown() {
     let level = until(&mut ws, "level");
     assert!(level["time"].as_f64().unwrap() > 0.9 && level["level"].as_f64().unwrap() > 0.0);
 
+    live.set(LiveState { running: true, title: "Pestaña".into(), voice: Some(true), ..Default::default() });
+    assert_eq!(until(&mut ws, "state")["state"]["voice"], true);
+    assert!(!live.take_mute());
+    tell(&mut ws, json!({ "mute": {} }));
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(live.take_mute() && !live.take_mute());
     live.shared.edit(|t| (t.segments, t.pending) = (vec![said("Hola a todos.", 0.0, 0)], vec![said("y bue", 4.0, 1)]));
     let words = until(&mut ws, "words")["words"].clone();
     assert_eq!((&words["from"], &words["paragraphs"][0]["text"]), (&json!(0), &json!("Hola a todos.")));

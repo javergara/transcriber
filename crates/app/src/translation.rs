@@ -10,7 +10,7 @@ use gpui_kit::component::{ActiveTheme, Sizable};
 use gpui_kit::*;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-use transcriber_core::{export::paragraphs, language, layout::sentences};
+use transcriber_core::{export::paragraphs, language, layout::sentences, types::Segment};
 use transcriber_translate::{self as translate, Status};
 
 /// A few sentences at a time: macOS takes about a quarter of a second for each.
@@ -41,8 +41,58 @@ enum Outcome {
     Failed(String),
 }
 
+/// The next sentences to translate, and the language they're in: all in the same one.
+fn next(
+    segments: &[Segment],
+    person: impl Fn(usize) -> usize,
+    to: &str,
+    told: Option<&str>,
+    done: impl Fn(&String) -> bool,
+) -> Option<(String, Vec<String>)> {
+    let (mut from, mut batch): (Option<String>, Vec<String>) = (None, vec![]);
+    for p in paragraphs(segments, person) {
+        let at = segments.partition_point(|s| s.start <= p.words[0].start + 0.01).max(1) - 1;
+        let Some(heard) = segments[at].language.as_deref().or(told) else {
+            continue; // too little said to tell
+        };
+        if heard == to || from.as_ref().is_some_and(|f| f != heard) {
+            continue;
+        }
+        batch.extend(sentences(&p.words).into_iter().filter(|s| !done(s)));
+        if !batch.is_empty() {
+            from = Some(heard.to_owned());
+        }
+        if batch.len() >= BATCH {
+            batch.truncate(BATCH);
+            break;
+        }
+    }
+    Some((from?, batch))
+}
+
+impl Translation {
+    /// Takes in how a batch went.
+    fn settle(&mut self, outcome: Outcome, from: String, to: String, batch: Vec<String>) {
+        (self.busy, self.note) = (false, None);
+        self.version += 1;
+        let name = language::name(&from).unwrap_or(&from);
+        match outcome {
+            Outcome::Translated(out) => self.done.extend(batch.into_iter().zip(out.into_iter().map(Some))),
+            Outcome::Unsupported => {
+                self.note = Some(fill(tr("macOS no traduce desde {}", "macOS can't translate from {}"), name).into());
+                self.done.extend(batch.into_iter().map(|s| (s, None)));
+            }
+            Outcome::Failed(e) => {
+                self.note = Some(e.into());
+                self.done.extend(batch.into_iter().map(|s| (s, None)));
+            }
+            Outcome::Download => self.missing = Some((from, to, Instant::now())),
+        }
+    }
+}
+
 impl Document {
-    fn set_translation(&mut self, to: Option<&'static str>, cx: &mut Context<Self>) {
+    pub(crate) fn set_translation(&mut self, to: Option<&'static str>, cx: &mut Context<Self>) {
         settings::change(cx, |s| s.translate_to = to.map(Into::into));
         self.translation = Translation { version: self.translation.version + 1, ..Default::default() };
         self.translate(cx);
@@ -63,29 +113,12 @@ impl Document {
             return;
         }
         let told = settings::get(cx).options.language.clone().filter(|_| self.is_running());
-        let (mut from, mut batch): (Option<String>, Vec<String>) = (None, vec![]);
-        {
+        let next = {
             let t = self.shared.read();
-            for p in paragraphs(&t.segments, |s| t.speakers.person(s)) {
-                let at = t.segments.partition_point(|s| s.start <= p.words[0].start + 0.01).max(1) - 1;
-                let Some(heard) = t.segments[at].language.clone().or_else(|| told.clone()) else {
-                    continue; // too little said to tell
-                };
-                if heard == to || from.as_ref().is_some_and(|f| *f != heard) {
-                    continue;
-                }
-                let new = sentences(&p.words).into_iter().filter(|s| !self.translation.done.contains_key(s));
-                batch.extend(new);
-                if !batch.is_empty() {
-                    from = Some(heard);
-                }
-                if batch.len() >= BATCH {
-                    batch.truncate(BATCH);
-                    break;
-                }
-            }
-        }
-        let Some(from) = from else { return };
+            let done = |s: &String| self.translation.done.contains_key(s);
+            next(&t.segments, |s| t.speakers.person(s), &to, told.as_deref(), done)
+        };
+        let Some((from, batch)) = next else { return };
         self.translation.busy = true;
         let (source, target, texts) = (from.clone(), to.clone(), batch.clone());
         let work = cx.background_spawn(async move {
@@ -104,23 +137,7 @@ impl Document {
                 if settings::get(cx).translate_to.as_ref() != Some(&to) {
                     return; // another language was chosen meanwhile
                 }
-                let t = &mut this.translation;
-                (t.busy, t.note) = (false, None);
-                t.version += 1;
-                let name = language::name(&from).unwrap_or(&from);
-                match outcome {
-                    Outcome::Translated(out) => t.done.extend(batch.into_iter().zip(out.into_iter().map(Some))),
-                    Outcome::Download => t.missing = Some((from, to, Instant::now())),
-                    Outcome::Unsupported => {
-                        t.note =
-                            Some(fill(tr("macOS no traduce desde {}", "macOS can't translate from {}"), name).into());
-                        t.done.extend(batch.into_iter().map(|s| (s, None)));
-                    }
-                    Outcome::Failed(e) => {
-                        t.note = Some(e.into());
-                        t.done.extend(batch.into_iter().map(|s| (s, None)));
-                    }
-                }
+                this.translation.settle(outcome, from, to, batch);
                 this.translate(cx);
                 cx.notify();
             });
@@ -166,5 +183,82 @@ impl Document {
         div().flex().items_center().gap(theme::space(2.)).child(menu).children(missing).children(
             self.translation.note.clone().map(|n| div().text_sm().text_color(cx.theme().muted_foreground).child(n)),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BATCH, Outcome, Translation, next};
+    use transcriber_core::types::{Segment, Word};
+
+    /// What one person says, in a language: a word each half a second.
+    fn said(text: &str, start: f64, speaker: usize, language: Option<&str>) -> Segment {
+        let at = |i: usize| start + i as f64 * 0.5;
+        let words: Vec<Word> = text
+            .split(' ')
+            .enumerate()
+            .map(|(i, w)| Word { speaker: Some(speaker), ..Word::new(w, at(i), at(i) + 0.4) })
+            .collect();
+        let end = words.last().unwrap().end;
+        Segment { start, end, text: text.into(), words, language: language.map(Into::into) }
+    }
+
+    fn wanted(segments: &[Segment], to: &str, told: Option<&str>, done: &[&str]) -> Option<(String, Vec<String>)> {
+        next(segments, |s| s, to, told, |s| done.contains(&s.as_str()))
+    }
+
+    #[test]
+    fn only_what_is_in_another_language_and_isnt_done_is_translated() {
+        let all = [
+            said("Hello everyone.", 0.0, 0, Some("en")),
+            said("Hola a todos.", 5.0, 1, Some("es")),
+            said("Good morning.", 10.0, 0, Some("en")),
+            said("Bonjour à tous.", 15.0, 1, Some("fr")),
+        ];
+        let batch = |from: &str, s: &[&str]| Some((from.to_owned(), s.iter().map(|s| (*s).to_owned()).collect()));
+        assert_eq!(wanted(&all, "es", None, &[]), batch("en", &["Hello everyone.", "Good morning."]));
+        assert_eq!(wanted(&all, "es", None, &["Hello everyone."]), batch("en", &["Good morning."]));
+        // one language at a time: the next waits for its turn
+        let english = ["Hello everyone.", "Good morning."];
+        assert_eq!(wanted(&all, "es", None, &english), batch("fr", &["Bonjour à tous."]));
+        assert_eq!(wanted(&all, "es", None, &[english[0], english[1], "Bonjour à tous."]), None);
+    }
+
+    #[test]
+    fn a_language_not_known_is_the_one_chosen_or_waits() {
+        let all = [said("Hello everyone.", 0.0, 0, None)];
+        assert_eq!(wanted(&all, "es", None, &[]), None);
+        assert_eq!(wanted(&all, "es", Some("en"), &[]).unwrap().0, "en");
+    }
+
+    #[test]
+    fn it_goes_a_few_sentences_at_a_time() {
+        let all: Vec<_> = (0..20).map(|i| said(&format!("Number {i}."), f64::from(i) * 5.0, 0, Some("en"))).collect();
+        assert_eq!(wanted(&all, "es", None, &[]).unwrap().1.len(), BATCH);
+        // also when someone says them all in one go
+        let many: Vec<String> = (0..20).map(|i| format!("Number {i}.")).collect();
+        let all = [said(&many.join(" "), 0.0, 0, Some("en"))];
+        assert_eq!(wanted(&all, "es", None, &[]).unwrap().1, many[..BATCH]);
+    }
+
+    #[test]
+    fn what_comes_back_is_kept_and_what_cant_be_isnt_tried_again() {
+        let batch = || vec!["One.".to_owned(), "Two.".to_owned()];
+        let settled = |outcome| {
+            let mut t = Translation { busy: true, ..Default::default() };
+            t.settle(outcome, "el".into(), "es".into(), batch());
+            assert!(!t.busy && t.version == 1);
+            t
+        };
+        let t = settled(Outcome::Translated(vec!["Uno.".into(), "Dos.".into()]));
+        assert_eq!((t.done["One."].as_deref(), t.done["Two."].as_deref()), (Some("Uno."), Some("Dos.")));
+        assert!(t.note.is_none() && t.missing.is_none());
+        for outcome in [Outcome::Unsupported, Outcome::Failed("broke".into())] {
+            let t = settled(outcome);
+            assert!(t.done["One."].is_none() && t.done.len() == 2 && t.note.is_some());
+        }
+        // a language still to be downloaded is asked for again later
+        let t = settled(Outcome::Download);
+        assert!(t.done.is_empty() && t.missing.is_some_and(|m| (m.0.as_str(), m.1.as_str()) == ("el", "es")));
     }
 }

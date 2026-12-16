@@ -179,6 +179,21 @@ pub fn name(code: &str) -> Option<&'static str> {
     LANGUAGES.iter().find(|(c, _)| *c == base(code)).map(|(_, n)| *n)
 }
 
+/// Lower case and without accents, to compare words and to put them in order.
+pub fn fold(text: &str) -> String {
+    let plain = |c: char| match c {
+        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        'ñ' => 'n',
+        'ç' => 'c',
+        c => c,
+    };
+    text.to_lowercase().chars().map(plain).collect()
+}
+
 /// "es" for "es-ES".
 pub fn base(code: &str) -> &str {
     code.split('-').next().unwrap_or(code)

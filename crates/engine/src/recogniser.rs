@@ -61,6 +61,30 @@ pub struct Heard {
     pub stages: Stages,
 }
 
+/// What turns sound into words.
+pub trait Recognise: Send + Sync {
+    /// The longest piece of a recording to transcribe at once, in seconds.
+    fn longest(&self) -> usize;
+
+    /// Transcribes up to 35 s of audio.
+    fn transcribe(&self, audio: &[f32], options: &Options) -> Result<Heard>;
+
+    /// Times a clip: once to warm up, then the median of three.
+    fn benchmark(&self, audio: &[f32]) -> Result<Benchmark> {
+        let options = Options { language: Some("en".into()), clean: false };
+        let mut runs = vec![];
+        for i in 0..=BENCH_RUNS {
+            let heard = self.transcribe(audio, &options)?;
+            if i > 0 {
+                runs.push((heard.busy, heard.stages));
+            }
+        }
+        runs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (total, stages) = runs[BENCH_RUNS / 2];
+        Ok(Benchmark { clip: transcriber_core::seconds(audio.len()), total, stages })
+    }
+}
+
 pub struct Recogniser {
     session: Mutex<Session>,
     pub times: Times,
@@ -99,50 +123,11 @@ impl Recogniser {
         })
     }
 
-    /// The longest piece of a recording to transcribe at once, in seconds.
-    pub fn longest(&self) -> usize {
-        if self.times == Times::None { chunker::SHORT } else { chunker::LONG }
-    }
-
     /// What to tell the model of the language: what was chosen, in its own terms, or something if it must be told.
     fn hint(&self, chosen: Option<&str>) -> Option<String> {
         let known = chosen.and_then(|l| language::for_model(l, &self.languages));
         let fallback = || language::for_model("en", &self.languages).or(self.languages.first().map(String::as_str));
         known.or_else(|| if self.detects || self.languages.len() < 2 { None } else { fallback() }).map(Into::into)
-    }
-
-    /// Times a clip: once to warm up, then the median of three.
-    pub fn benchmark(&self, audio: &[f32]) -> Result<Benchmark> {
-        let options = Options { language: Some("en".into()), clean: false };
-        let mut runs = vec![];
-        for i in 0..=BENCH_RUNS {
-            let heard = self.transcribe(audio, &options)?;
-            if i > 0 {
-                runs.push((heard.busy, heard.stages));
-            }
-        }
-        runs.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let (total, stages) = runs[BENCH_RUNS / 2];
-        Ok(Benchmark { clip: transcriber_core::seconds(audio.len()), total, stages })
-    }
-
-    /// Transcribes up to 35 s of audio.
-    pub fn transcribe(&self, audio: &[f32], options: &Options) -> Result<Heard> {
-        let mut session = self.session.lock().unwrap_or_else(|e| e.into_inner());
-        let start = Instant::now();
-        let mut stages = Stages::default();
-        let hint = self.hint(options.language.as_deref());
-        let mut result =
-            guard::guarded(audio, &mut |a| self.run(&mut session, a, hint.as_deref(), options, &mut stages))?;
-        let mut lang = hint.as_deref().map(|l| language::base(l).to_owned());
-        if lang.is_none() {
-            lang = language::detect(&result.text, &self.languages).map(Into::into);
-            if let Some(l) = lang.as_deref().filter(|l| self.times == Times::Word && language::needs_hint(l)) {
-                let hint = language::for_model(l, &self.languages);
-                result = guard::guarded(audio, &mut |a| self.run(&mut session, a, hint, options, &mut stages))?;
-            }
-        }
-        Ok(Heard { result, language: lang, busy: start.elapsed().as_secs_f64(), stages })
     }
 
     fn run(
@@ -175,6 +160,30 @@ impl Recogniser {
         stages.encoder += f64::from(transcript.timings.encode_ms) / 1000.0;
         stages.decoder += f64::from(transcript.timings.decode_ms) / 1000.0;
         Ok(Recognised { text: transcript.text.trim().into(), words: words(&transcript), incomplete })
+    }
+}
+
+impl Recognise for Recogniser {
+    fn longest(&self) -> usize {
+        if self.times == Times::None { chunker::SHORT } else { chunker::LONG }
+    }
+
+    fn transcribe(&self, audio: &[f32], options: &Options) -> Result<Heard> {
+        let mut session = self.session.lock().unwrap_or_else(|e| e.into_inner());
+        let start = Instant::now();
+        let mut stages = Stages::default();
+        let hint = self.hint(options.language.as_deref());
+        let mut result =
+            guard::guarded(audio, &mut |a| self.run(&mut session, a, hint.as_deref(), options, &mut stages))?;
+        let mut lang = hint.as_deref().map(|l| language::base(l).to_owned());
+        if lang.is_none() {
+            lang = language::detect(&result.text, &self.languages).map(Into::into);
+            if let Some(l) = lang.as_deref().filter(|l| self.times == Times::Word && language::needs_hint(l)) {
+                let hint = language::for_model(l, &self.languages);
+                result = guard::guarded(audio, &mut |a| self.run(&mut session, a, hint, options, &mut stages))?;
+            }
+        }
+        Ok(Heard { result, language: lang, busy: start.elapsed().as_secs_f64(), stages })
     }
 }
 

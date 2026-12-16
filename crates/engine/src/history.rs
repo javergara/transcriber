@@ -2,7 +2,7 @@
 //! that was interrupted carries on where it stopped.
 use crate::files;
 use crate::recogniser::Options;
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
@@ -10,10 +10,12 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
+use transcriber_core::language::fold;
 use transcriber_core::speakers::Speakers;
 use transcriber_core::types::Segment;
 
 const INDEX: &str = "history/index.json";
+const FOLDERS: &str = "history/folders.json";
 const EDGE: u64 = 1 << 20;
 
 /// Where a transcript's sound came from.
@@ -28,12 +30,36 @@ pub enum Kind {
     Podcast,
 }
 
+/// Who gave a transcript its name.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Named {
+    /// The app, from where the sound came from.
+    #[default]
+    App,
+    /// A language model, from what was said.
+    Suggested,
+    User,
+}
+
+/// Where the user puts transcripts together.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Folder {
+    pub id: String,
+    pub name: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Entry {
     pub id: String,
     /// The title, which the user can change.
     pub name: String,
+    pub named: Named,
+    /// The name it had before one was suggested, and who gave it.
+    pub before: Option<(String, Named)>,
+    /// The id of its folder. Only `move_to` changes it.
+    pub folder: Option<String>,
     pub kind: Kind,
     /// The sound: the user's file, or the recording kept with the transcript.
     pub audio: Option<PathBuf>,
@@ -89,6 +115,27 @@ impl Entry {
 
     fn new(id: String, name: String) -> Self {
         Self { id, name, created_at: now().as_secs(), ..Default::default() }
+    }
+
+    /// Takes the name the user gives it.
+    pub fn rename(&mut self, name: &str) {
+        (self.name, self.named, self.before) = (name.trim().into(), Named::User, None);
+    }
+
+    /// Takes a suggested name, which can be taken back.
+    pub fn suggest(&mut self, name: &str) {
+        let old = (std::mem::replace(&mut self.name, name.into()), self.named);
+        if self.named != Named::Suggested {
+            self.before = Some(old);
+        }
+        self.named = Named::Suggested;
+    }
+
+    /// Goes back to the name it had before one was suggested.
+    pub fn take_back(&mut self) {
+        if let Some((name, named)) = self.before.take() {
+            (self.name, self.named) = (name, named);
+        }
     }
 
     /// Where a live transcript's sound is kept.
@@ -151,21 +198,83 @@ pub fn save(entry: Entry, contents: &Contents) -> Result<()> {
     files::write(&entry.text(), text.join("\n").as_bytes())?;
     let mut all = list();
     match all.iter_mut().find(|e| e.id == entry.id) {
-        Some(known) => *known = entry,
+        // one that was open may have been moved since
+        Some(known) => *known = Entry { folder: known.folder.take(), ..entry },
         None => all.insert(0, entry),
     }
     all.sort_by_key(|e| std::cmp::Reverse(e.created_at));
     files::save(INDEX, &all)
 }
 
-pub fn rename(id: &str, name: &str) -> Result<()> {
+/// Changes an entry, if it's still there.
+pub fn change(id: &str, f: impl FnOnce(&mut Entry)) -> Result<()> {
     let _one = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut all = list();
-    if let Some(entry) = all.iter_mut().find(|e| e.id == id).filter(|_| !name.trim().is_empty()) {
-        entry.name = name.trim().into();
+    if let Some(entry) = all.iter_mut().find(|e| e.id == id) {
+        f(entry);
         files::save(INDEX, &all)?;
     }
     Ok(())
+}
+
+/// Gives it the name the user wants.
+pub fn rename(id: &str, name: &str) -> Result<()> {
+    if name.trim().is_empty() { Ok(()) } else { change(id, |e| e.rename(name)) }
+}
+
+// ---- folders
+
+/// The user's folders, in alphabetical order.
+pub fn folders() -> Vec<Folder> {
+    let mut all: Vec<Folder> = files::load(FOLDERS);
+    all.sort_by_cached_key(|f| fold(&f.name));
+    all
+}
+
+fn called<'a>(all: &'a [Folder], name: &str) -> Option<&'a Folder> {
+    all.iter().find(|f| fold(&f.name) == fold(name))
+}
+
+/// Makes a folder, or gives the one that already has that name.
+pub fn create_folder(name: &str) -> Result<Folder> {
+    let _one = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let name = name.trim();
+    ensure!(!name.is_empty(), "a folder needs a name");
+    let mut all = folders();
+    if let Some(known) = called(&all, name) {
+        return Ok(known.clone());
+    }
+    let folder = Folder { id: format!("{:x}", now().as_nanos()), name: name.into() };
+    all.push(folder.clone());
+    files::save(FOLDERS, &all)?;
+    Ok(folder)
+}
+
+pub fn rename_folder(id: &str, name: &str) -> Result<()> {
+    let _one = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let name = name.trim();
+    ensure!(!name.is_empty(), "a folder needs a name");
+    let mut all = folders();
+    ensure!(called(&all, name).is_none_or(|f| f.id == id), "there's already a folder called {name}");
+    all.iter_mut().find(|f| f.id == id).context("that folder isn't there any more")?.name = name.into();
+    files::save(FOLDERS, &all)
+}
+
+/// Deletes a folder, and nothing of what it has.
+pub fn delete_folder(id: &str) -> Result<()> {
+    let _one = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut entries = list();
+    entries.iter_mut().filter(|e| e.folder.as_deref() == Some(id)).for_each(|e| e.folder = None);
+    files::save(INDEX, &entries)?;
+    let mut all = folders();
+    all.retain(|f| f.id != id);
+    files::save(FOLDERS, &all)
+}
+
+/// Puts a transcript in a folder, or out of any.
+pub fn move_to(id: &str, folder: Option<&str>) -> Result<()> {
+    ensure!(folder.is_none_or(|f| folders().iter().any(|x| x.id == f)), "that folder isn't there any more");
+    change(id, |e| e.folder = folder.map(Into::into))
 }
 
 pub fn delete(id: &str) -> Result<()> {
@@ -221,10 +330,74 @@ mod tests {
         assert_eq!((names("QUÉ hola"), names("reunión presupuesto")), (vec!["Saludo".into()], vec!["Reunión".into()]));
         assert!(names("hola presupuesto").is_empty());
 
+        in_folders(&entry.id, &live.id);
+        names_are_suggested_and_taken_back(&live.id);
+
         delete(&live.id).unwrap();
         assert!(!live.recording().exists() && find(&live.id).is_none());
         delete(&entry.id).unwrap();
         assert!(file.exists()); // the user's file is never touched
         assert!(list().is_empty());
+    }
+
+    fn in_folders(a: &str, b: &str) {
+        let shown = || folders().into_iter().map(|f| f.name).collect::<Vec<_>>();
+        let of = |id: &str| find(id).unwrap().folder;
+        assert!(shown().is_empty());
+        let work = create_folder("  trabajo ").unwrap();
+        let acme = create_folder("Acme").unwrap();
+        let other = create_folder("Ángel").unwrap();
+        assert_eq!(shown(), ["Acme", "Ángel", "trabajo"]);
+        // one name, one folder; and it needs one
+        assert_eq!(create_folder("TRABAJO").unwrap(), work);
+        assert!(create_folder("  ").is_err());
+
+        move_to(a, Some(&work.id)).unwrap();
+        move_to(b, Some(&work.id)).unwrap();
+        assert!(move_to(a, Some("gone")).is_err());
+        assert_eq!((of(a), of(b)), (Some(work.id.clone()), Some(work.id.clone())));
+        // one that was open before it was moved stays where it was put
+        let open = Entry { folder: None, ..find(a).unwrap() };
+        save(open, &Contents::default()).unwrap();
+        assert_eq!(of(a), Some(work.id.clone()));
+        move_to(a, None).unwrap();
+        save(Entry { folder: Some(acme.id.clone()), ..find(a).unwrap() }, &Contents::default()).unwrap();
+        assert_eq!(of(a), None);
+
+        rename_folder(&work.id, " Proyectos ").unwrap();
+        assert!(rename_folder(&work.id, "acme").is_err(), "there's one called that");
+        rename_folder(&acme.id, "ACME").unwrap(); // but its own name can be written another way
+        assert_eq!(shown(), ["ACME", "Ángel", "Proyectos"]);
+
+        // what it had is kept
+        delete_folder(&work.id).unwrap();
+        assert_eq!((shown(), of(b)), (vec!["ACME".into(), "Ángel".into()], None));
+        assert_eq!(list().len(), 2);
+        delete_folder(&acme.id).unwrap();
+        delete_folder(&other.id).unwrap();
+        // a library from before there were folders
+        let old: Entry = serde_json::from_str(r#"{"id":"x","name":"Reunión","complete":true}"#).unwrap();
+        assert_eq!((old.folder, old.named, old.before), (None, Named::App, None));
+    }
+
+    fn names_are_suggested_and_taken_back(id: &str) {
+        let now = || find(id).map(|e| (e.name, e.named, e.before.is_some())).unwrap();
+        let is = |name: &str, named, before| assert_eq!(now(), (name.into(), named, before));
+        is("Reunión", Named::App, false);
+        change(id, |e| e.suggest("Presupuesto")).unwrap();
+        change(id, |e| e.suggest("Recorte de enero")).unwrap();
+        is("Recorte de enero", Named::Suggested, true);
+        change(id, Entry::take_back).unwrap(); // to the first there was
+        is("Reunión", Named::App, false);
+        change(id, Entry::take_back).unwrap();
+        is("Reunión", Named::App, false);
+        change(id, |e| e.suggest("Presupuesto")).unwrap();
+        rename(id, "Lo mío").unwrap();
+        is("Lo mío", Named::User, false);
+        // asked for by the user, and it can be theirs again
+        change(id, |e| e.suggest("Presupuesto")).unwrap();
+        change(id, Entry::take_back).unwrap();
+        is("Lo mío", Named::User, false);
+        change("gone", |e| e.suggest("x")).unwrap();
     }
 }
