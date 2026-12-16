@@ -23,6 +23,24 @@ Elige uno o varios (⌘O), o arrástralos a la ventana. Sirve cualquier audio o 
 ### Podcast
 En «Archivo», pulsa «Buscar un podcast…». Puedes escribir un nombre o pegar la dirección de un feed o de un episodio.
 
+## Llamadas
+
+Al grabar una llamada de Slack, Google Meet, Zoom o similares con «App o sistema» o «Pestaña», **también se incluye tu voz**. No hay que
+configurar nada: si la app que grabas está usando el micrófono, Transcriber lo escucha también, solo mientras dura.
+
+- Tus frases salen como «Yo». Puedes poner tu nombre en Ajustes › General.
+- La barra de grabación dice «también tu voz». El botón del micrófono, a su lado, la quita o la vuelve a incluir.
+- Para no incluirla nunca, desactiva «Incluir mi voz en las llamadas» en Ajustes › General.
+- La primera vez, macOS pide permiso para el micrófono.
+
+**Silenciarte en la llamada no siempre te silencia en Transcriber.** Algunas apps siguen usando el micrófono mientras estás en silencio.
+Para decir algo que no quieras grabar, usa el botón de Transcriber.
+
+**Mejor con auriculares.** Sin ellos también funciona, porque se resta lo que sale por los altavoces, pero si habláis a la vez y los
+altavoces están altos, pueden perderse palabras tuyas.
+
+Avisa siempre a los demás de que estás transcribiendo.
+
 ## Opciones
 
 | Opción | Qué hace |

@@ -192,9 +192,16 @@ impl Workspace {
                             })
                         })
                     });
-                line().child(record(cx)).child(pick).into_any_element()
+                let both = line().child(record(cx)).child(pick);
+                div().flex().flex_col().gap(theme::space(3.)).child(both).child(about_my_voice(cx)).into_any_element()
             }
-            Source::Tab => tab_steps(cx).into_any_element(),
+            Source::Tab => div()
+                .flex()
+                .flex_col()
+                .gap(theme::space(3.))
+                .child(tab_steps(cx))
+                .child(about_my_voice(cx))
+                .into_any_element(),
             Source::Media => {
                 let along = settings::get(cx).play_along;
                 let pace = |id, label, value, tip| {
@@ -352,6 +359,22 @@ pub fn model_menu(cx: &App) -> impl IntoElement + use<> {
 }
 
 /// How to send a Chrome tab.
+/// Whether the user is heard too, which isn't plain from choosing an app.
+fn about_my_voice(cx: &App) -> Div {
+    let text = if settings::get(cx).my_voice {
+        tr(
+            "Si es una llamada, como Slack o Google Meet, también se incluye tu voz.",
+            "If it's a call, such as Slack or Google Meet, your voice is included too.",
+        )
+    } else {
+        tr(
+            "En las llamadas no se incluye tu voz. Se cambia en Ajustes › General.",
+            "Your voice isn't included in calls. That's changed in Settings › General.",
+        )
+    };
+    theme::note(text, cx)
+}
+
 /// Whether the other way, with the extension, is unfolded.
 #[derive(Default)]
 struct WithExtension(bool);

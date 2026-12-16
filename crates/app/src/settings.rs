@@ -1,10 +1,12 @@
 //! What the user has chosen, kept in a file and shared by every window.
+use crate::i18n::tr;
 use gpui_kit::{App, Global};
 use serde::{Deserialize, Deserializer, Serialize};
 use transcriber_audio::apps::Target;
 use transcriber_engine::files;
 use transcriber_engine::models::{self, Model, store};
 use transcriber_engine::recogniser::{Device, Options};
+use transcriber_engine::session::Names;
 
 const FILE: &str = "settings.json";
 
@@ -50,6 +52,10 @@ pub struct Settings {
     pub play_along: bool,
     pub options: Options,
     pub speakers: bool,
+    /// In a call, the user's microphone is heard too.
+    pub my_voice: bool,
+    /// What the user is called in transcripts; empty for "me".
+    pub my_name: String,
     #[serde(deserialize_with = "model_id")]
     pub model: String,
     pub device: Device,
@@ -91,6 +97,8 @@ impl Default for Settings {
             play_along: false,
             options: Options::default(),
             speakers: true,
+            my_voice: true,
+            my_name: String::new(),
             model: models::DEFAULT.into(),
             device: Device::Gpu,
             speed: 1.0,
@@ -116,6 +124,12 @@ impl Settings {
 
     pub fn target(&self) -> Target {
         self.app.as_ref().map_or(Target::System, |(id, _)| Target::App(id.clone()))
+    }
+
+    /// How the two ends of a call are named.
+    pub fn names(&self) -> Names {
+        let user = if self.my_name.trim().is_empty() { tr("Yo", "Me") } else { self.my_name.trim() };
+        Names { user: user.into(), others: tr("Los demás", "The others").into() }
     }
 
     /// The speech model chosen, or the usual one if it's gone.

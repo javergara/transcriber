@@ -21,6 +21,8 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 use transcriber_audio::apps::{self, App as AudioApp};
+#[cfg(feature = "snapshot")]
+use transcriber_audio::call;
 use transcriber_audio::mic::{self, Microphone};
 use transcriber_audio::tab::{self, Refusal, TabRequest};
 use transcriber_engine::history::{self, Entry, Kind};
@@ -589,6 +591,13 @@ impl Workspace {
                 if let Some(document) = self.current.clone() {
                     document.update(cx, |d, _| {
                         d.shared.edit(|t| t.finished = false);
+                        let state = match std::env::var("TRANSCRIBER_VOICE").as_deref() {
+                            Ok("heard") => call::State::Heard,
+                            Ok("out") => call::State::LeftOut,
+                            Ok("denied") => call::State::Denied,
+                            _ => call::State::NoCall,
+                        };
+                        d.voice.set(state);
                         (d.entry.kind, d.phase) = (Kind::App, crate::document::Phase::Running);
                     });
                     self.running.push(document);

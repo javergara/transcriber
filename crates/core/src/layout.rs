@@ -195,6 +195,7 @@ pub fn layout<'a>(
         }
         Pace::Timeline { one_lane } => {
             let mut all: Vec<Source> = groups.into_iter().flatten().collect();
+            all.sort_by(|a, b| a.word.start.total_cmp(&b.word.start)); // two people can speak at once
             for i in 1..all.len() {
                 let start = all[i].word.start;
                 all[i - 1].until = start.max(all[i - 1].word.start + 0.01);

@@ -46,6 +46,7 @@ cargo run --release -p transcriber-engine --example transcribe -- parakeet-ultra
 | `engine`: `transcribe` | Transcribe un archivo, en vivo o de una vez. Necesita también el modelo `voice` |
 | `engine`: `folder` | Cambia la carpeta de modelos |
 | `engine`: `podcast` | Busca un podcast |
+| `engine`: `call` | Transcribe dos archivos como los dos lados de una llamada |
 | `audio`: `apps` | Lista las fuentes disponibles |
 | `audio`: `tab` | Envía un archivo a la app como si fuera la extensión |
 
@@ -68,6 +69,7 @@ TRANSCRIBER_HOME=/tmp/prueba TRANSCRIBER_SNAPSHOT=captura.png target/release/tra
 | `TRANSCRIBER_SNAPSHOT_TALL=1000` | Alto de la ventana de ajustes |
 | `TRANSCRIBER_SNAPSHOT_DIALOG` | `podcast`, `delete` o `consent`: abre ese diálogo |
 | `TRANSCRIBER_LISTEN=demo` | Muestra una grabación simulada; no escucha nada |
+| `TRANSCRIBER_VOICE` | Con la anterior: `heard`, `out` o `denied`, como en una llamada |
 | `TRANSCRIBER_INVITE=n` | Escribe n enlaces de la página, para probarla en un navegador |
 | `TRANSCRIBER_LISTEN=n` | **Graba de verdad** el sonido del sistema y captura a los n segundos |
 | `TRANSCRIBER_LISTEN=tab` | Espera una pestaña y captura al terminar |

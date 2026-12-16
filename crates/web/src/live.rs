@@ -1,6 +1,7 @@
 //! A transcript being made, as a page is told of it: only what has changed since the last time.
 use crate::lock;
 use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use transcriber_core::export::paragraphs;
 use transcriber_core::types::{Segment, join_words};
@@ -18,6 +19,8 @@ pub struct State {
     /// What went wrong.
     pub problem: Option<String>,
     pub title: String,
+    /// In a call: whether the user's voice is heard too.
+    pub voice: Option<bool>,
 }
 
 /// What the app shares of one transcript.
@@ -25,15 +28,26 @@ pub struct Live {
     pub shared: Arc<Shared>,
     names: Names,
     state: Mutex<State>,
+    mute: AtomicBool,
 }
 
 impl Live {
     pub fn new(shared: Arc<Shared>, names: Names, state: State) -> Arc<Self> {
-        Arc::new(Self { shared, names, state: Mutex::new(state) })
+        Arc::new(Self { shared, names, state: Mutex::new(state), mute: AtomicBool::new(false) })
     }
 
     pub fn set(&self, state: State) {
         *lock(&self.state) = state;
+    }
+
+    /// A page asks for the user not to be heard. There's no asking for the opposite: that's done in the app.
+    pub(crate) fn mute(&self) {
+        self.mute.store(true, Relaxed);
+    }
+
+    /// Whether a page has asked for it since the last time.
+    pub fn take_mute(&self) -> bool {
+        self.mute.swap(false, Relaxed)
     }
 
     pub fn state(&self) -> State {

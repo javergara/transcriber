@@ -7,6 +7,7 @@ use crate::workspace::Workspace;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::dialog::{DialogFooter, DialogId};
 use gpui_kit::component::{ActiveTheme, Disableable, WindowExt};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use std::time::{Duration, Instant};
 use transcriber_api::ops::{Job, JobState, Recording};
@@ -210,6 +211,7 @@ impl Workspace {
             (_, None) => return drop(reply.send(Err(Refusal::new(404, "there's no such source; see list_sources")))),
             (_, Some(name)) => name,
         };
+        let with_me = matches!(source, Source::App(_)) && settings::get(cx).my_voice;
         let app = cx.entity();
         let since = Instant::now();
         let (who, what) = (client.clone(), name.clone());
@@ -241,6 +243,12 @@ impl Workspace {
                                     ),
                                     &who,
                                 ))
+                                .when(with_me, |d| {
+                                    d.child(tr(
+                                        "Si estás en una llamada, también se grabará tu voz.",
+                                        "If you're in a call, your voice will be recorded too.",
+                                    ))
+                                })
                                 .child(theme::note(
                                     fill(
                                         tr("Sin respuesta, será que no en {} s.", "With no answer, it's a no in {} s."),

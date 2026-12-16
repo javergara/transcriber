@@ -4,6 +4,8 @@ const TEXT = {
     what: "Transcribir una pestaña", choose: "Elegir una pestaña", another: "Otra pestaña", copy: "Copiar", copied: "Copiado",
     how: "Chrome te preguntará cuál. Deja activada la opción de compartir también su audio.",
     keep: "Se transcribe en esta Mac. Deja esta página abierta mientras tanto; puede estar en segundo plano.",
+    heard: "Escuchando la pestaña y tu voz", leftOut: "Escuchando la pestaña, sin tu voz", mute: "Quitar mi voz",
+    muteTip: "Silenciarte en la llamada no siempre te silencia aquí. Para volver a incluirla, usa Transcriber.",
     stop: "Detener", follow: "Seguir lo último", listening: "Escuchando la pestaña", finishing: "Terminando…", loading: "Preparando…",
     nothing: "Las palabras aparecerán aquí a medida que se reconozcan.", none: "No se reconoció ninguna palabra.",
     offline: "Transcriber no responde. Abre la app; esta página se conectará sola.",
@@ -21,6 +23,8 @@ const TEXT = {
     what: "Transcribe a tab", choose: "Choose a tab", another: "Another tab", copy: "Copy", copied: "Copied",
     how: "Chrome will ask which one. Leave the option to share its audio on.",
     keep: "It's transcribed on this Mac. Keep this page open meanwhile; it can be in the background.",
+    heard: "Listening to the tab and your voice", leftOut: "Listening to the tab, without your voice", mute: "Leave my voice out",
+    muteTip: "Muting yourself in the call doesn't always mute you here. To include it again, use Transcriber.",
     stop: "Stop", follow: "Follow the latest", listening: "Listening to the tab", finishing: "Finishing…", loading: "Getting ready…",
     nothing: "Words appear here as they are recognised.", none: "No words were recognised.",
     offline: "Transcriber isn't answering. Open the app, and this page will connect by itself.",
@@ -264,7 +268,8 @@ function draw() {
   $("copy").hidden = !any;
   footer.hidden = !running && !capture;
   $("dot").hidden = $("stop").hidden = !capture;
-  $("doing").textContent = state?.busy || (capture ? (state ? t.listening : t.loading) : t.finishing);
+  $("doing").textContent = state?.busy || (capture ? (!state ? t.loading : state.voice === true ? t.heard : state.voice === false ? t.leftOut : t.listening) : t.finishing);
+  $("mute").hidden = !capture || state?.voice !== true;
   $("time").textContent = heard ? clock(heard) : "";
   if (following && any) $("words").scrollTop = $("words").scrollHeight;
   $("follow").hidden = following || !running;
@@ -292,8 +297,9 @@ function wave() {
 }
 
 function label() {
-  for (const id of ["what", "how", "keep", "choose", "copy", "stop", "follow"]) $(id).textContent = t[id];
+  for (const id of ["what", "how", "keep", "choose", "copy", "stop", "follow", "mute"]) $(id).textContent = t[id];
   $("again").textContent = t.another;
+  $("mute").title = t.muteTip;
 }
 
 async function copy() {
@@ -311,6 +317,7 @@ async function copy() {
 $("choose").onclick = $("again").onclick = choose;
 $("stop").onclick = stop;
 $("copy").onclick = copy;
+$("mute").onclick = () => tell({ mute: {} });
 $("follow").onclick = () => { following = true; draw(); };
 $("words").onscroll = () => {
   const w = $("words");

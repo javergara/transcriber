@@ -19,6 +19,14 @@ ventana ni la pantalla entera, ni una pestaña silenciada.
 **La extensión no encuentra la app.** Abre Transcriber y comprueba que no haya otra copia abierta. Si Chrome no deja instalarla, usa la
 página.
 
+**En una llamada no sale mi voz.** Mira la barra de grabación:
+- Si dice «sin tu voz», pulsa el botón del micrófono. Si aparece un aviso, falta el permiso de Micrófono en Ajustes del Sistema ›
+  Privacidad y seguridad.
+- Si no dice nada de tu voz, la app que grabas no está usando el micrófono. Comprueba que elegiste la app de la llamada, y que no estás
+  en silencio en ella.
+
+**Sale repetido lo que dicen los demás, como si lo dijera yo.** Baja los altavoces o usa auriculares.
+
 ## Transcripción
 
 **Faltan frases.** Si el audio mezcla idiomas, elige «Mientras se reproduce». Si no, prueba a fijar el idioma o usa un modelo

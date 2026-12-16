@@ -13,13 +13,14 @@ use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 use transcriber_audio::apps::{self, Target};
+use transcriber_audio::call::{self, Caller, Voice};
 use transcriber_audio::tab::TabCapture;
 use transcriber_audio::{media, mic, player::Player};
 use transcriber_core::loudness::{Loudness, STEP};
 use transcriber_core::types::Segment;
 use transcriber_core::{export, samples, seconds, silence};
 use transcriber_engine::history::{self, Contents, Entry, Kind};
-use transcriber_engine::session::{self, Models, Shared};
+use transcriber_engine::session::{self, Heard, Models, Shared};
 
 const TICK: Duration = Duration::from_millis(66);
 /// Saves under way.
@@ -67,7 +68,7 @@ enum Capture {
 struct Feed {
     audio: Arc<Vec<f32>>,
     sent: usize,
-    to: Sender<Vec<f32>>,
+    to: Sender<Heard>,
 }
 
 /// Waits for what is being saved, before the app ends.
@@ -105,6 +106,8 @@ pub struct Document {
     pub pressed: Option<(f64, f64)>,
     pub last_word: Option<(f64, f64)>,
     pub seek_when_ready: Option<f64>,
+    /// The user's own voice, when it records a call.
+    pub voice: Arc<Voice>,
     /// The program that asked for it, if it wasn't the user.
     pub client: Option<String>,
     /// Shown alone over the whole screen.
@@ -149,6 +152,7 @@ impl Document {
             pressed: None,
             last_word: None,
             seek_when_ready: None,
+            voice: Voice::new(settings::get(cx).my_voice),
             client: None,
             full: false,
             sides: (true, false),
@@ -249,19 +253,29 @@ impl Document {
     fn begin(&mut self, models: Models, sound: Sound, along: bool, cx: &mut Context<Self>) {
         let (to, audio) = channel();
         let sink = Box::new(move |pcm| drop(to.send(pcm)));
+        let (names, chosen) = (settings::get(cx).names(), settings::get(cx).microphone.clone());
+        let voice = self.voice.clone();
+        // what an app plays, with the user's voice while it's in a call
+        let both = move |audio, caller| call::join(audio, caller, chosen, voice);
         let (capture, audio, fix) = match sound {
             Sound::File(path) => return self.read(models, path, along, cx),
-            Sound::Tab(capture, audio) => (Ok(Capture::Tab(capture)), audio, None),
-            Sound::App(target) => (apps::capture(target, sink).map(Capture::App), audio, Some(Fix::AudioPermission)),
+            Sound::Tab(capture, audio) => (Ok(Capture::Tab(capture)), both(audio, Caller::Browser), None),
+            Sound::App(target) => {
+                let caller = Caller::from(&target);
+                let capture = apps::capture(target, sink).map(Capture::App);
+                (capture, both(audio, caller), Some(Fix::AudioPermission))
+            }
             Sound::Microphone(id) => {
+                let (to, alone) = channel();
+                let sink = Box::new(move |pcm| drop(to.send((pcm, vec![]))));
                 let capture = mic::capture(id.as_deref(), sink).map(Capture::Microphone);
-                (capture, audio, Some(Fix::MicrophonePermission))
+                (capture, alone, Some(Fix::MicrophonePermission))
             }
         };
         match capture {
             Ok(capture) => {
                 let shared = self.shared.clone();
-                std::thread::spawn(move || session::listen(models, audio, Some(capture), &shared));
+                std::thread::spawn(move || session::listen(models, audio, Some(capture), &names, &shared));
                 self.phase = Phase::Running;
                 cx.notify();
             }
@@ -288,7 +302,8 @@ impl Document {
                 if along {
                     let (to, from) = channel();
                     this.feed = Some(Feed { audio: Arc::new(audio), sent: 0, to });
-                    std::thread::spawn(move || session::listen(models, from, None::<()>, &shared));
+                    let names = settings::get(cx).names();
+                    std::thread::spawn(move || session::listen(models, from, None::<()>, &names, &shared));
                     if let Some(p) = &mut this.player {
                         p.play();
                     }
@@ -351,11 +366,11 @@ impl Document {
         if let Some(feed) = &mut self.feed {
             let due = samples(self.position).min(feed.audio.len());
             if due > feed.sent {
-                let _ = feed.to.send(feed.audio[feed.sent..due].to_vec());
+                let _ = feed.to.send((feed.audio[feed.sent..due].to_vec(), vec![]));
                 feed.sent = due;
             }
             if feed.sent + samples(0.1) >= feed.audio.len() {
-                let _ = feed.to.send(feed.audio[feed.sent..].to_vec());
+                let _ = feed.to.send((feed.audio[feed.sent..].to_vec(), vec![]));
                 self.feed = None; // the sender goes: the audio is over
             }
         }
@@ -404,8 +419,9 @@ impl Document {
     fn find_pauses(&mut self, cx: &App) {
         let t = self.shared.read();
         let cuts = if settings::get(cx).skip_pauses {
-            let words = t.segments.iter().flat_map(|s| &s.words);
-            silence::clear_of_words(&silence::find(t.loudness.frames(), STEP), words)
+            let mut words: Vec<_> = t.segments.iter().flat_map(|s| &s.words).collect();
+            words.sort_by(|a, b| a.start.total_cmp(&b.start)); // two people can speak at once
+            silence::clear_of_words(&silence::find(t.loudness.frames(), STEP), words.into_iter())
         } else {
             vec![]
         };

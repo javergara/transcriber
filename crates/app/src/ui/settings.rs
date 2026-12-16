@@ -58,6 +58,7 @@ pub struct SettingsWindow {
     note: SharedString,
     load: Load,
     appearance: Entity<AppearancePage>,
+    my_name: Entity<InputState>,
 }
 
 /// The page with this number, for pictures of them.
@@ -241,9 +242,18 @@ impl SettingsWindow {
             }
         })
         .detach();
+        let own = settings::get(cx).my_name.clone();
+        let my_name = cx.new(|cx| InputState::new(window, cx).default_value(own).placeholder(tr("Yo", "Me")));
+        cx.subscribe(&my_name, |_, input, e: &InputEvent, cx| {
+            if matches!(e, InputEvent::Change) {
+                let name = input.read(cx).value().trim().to_owned();
+                settings::change(cx, |s| s.my_name = name);
+            }
+        })
+        .detach();
         let appearance = cx.new(|cx| AppearancePage::new(window, cx));
         cx.on_release(|this, cx| this.appearance.update(cx, |a, cx| a.stop_editing(cx))).detach();
-        Self { page, address, found: vec![], looking: false, note: "".into(), load: Load::new(), appearance }
+        Self { page, address, found: vec![], looking: false, note: "".into(), load: Load::new(), appearance, my_name }
     }
 
     fn go_to(&mut self, page: Page, cx: &mut Context<Self>) {
@@ -276,7 +286,40 @@ impl SettingsWindow {
     }
 
     fn general(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        div().flex().flex_col().gap(theme::space(5.)).child(heading(tr("ATAJOS", "SHORTCUTS"), cx)).child(
+        let on = settings::get(cx).my_voice;
+        let calls = card(cx)
+            .p(theme::space(4.))
+            .gap(theme::space(3.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(tr("Incluir mi voz en las llamadas", "Include my voice in calls"))
+                    .child(
+                        Switch::new("my-voice")
+                            .checked(on)
+                            .on_click(|on: &bool, _, cx| settings::change(cx, |s| s.my_voice = *on)),
+                    ),
+            )
+            .child(note(
+                tr(
+                    "Al grabar una app o una pestaña, tu micrófono se escucha solo mientras esa app lo usa. Siempre se ve al grabar, y ahí puedes quitarlo.",
+                    "While recording an app or a tab, your microphone is heard only while that app uses it. It always shows as you record, and you can leave it out there.",
+                ),
+                cx,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(tr("Mi nombre en las transcripciones", "My name in transcripts"))
+                    .child(div().w(px(200.)).child(Input::new(&self.my_name).small())),
+            );
+        let calls =
+            div().flex().flex_col().gap(theme::space(3.)).child(heading(tr("LLAMADAS", "CALLS"), cx)).child(calls);
+        div().flex().flex_col().gap(theme::space(5.)).child(calls).child(heading(tr("ATAJOS", "SHORTCUTS"), cx)).child(
             card(cx).p(theme::space(4.)).gap(theme::space(2.)).children(
                 [
                     (tr("Nueva transcripción", "New transcript"), "⌘N"),

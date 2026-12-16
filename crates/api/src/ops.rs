@@ -254,7 +254,7 @@ fn speaker_name(s: &Speakers, id: usize) -> (String, bool) {
     }
     match s.get(id).and_then(|s| s.name.clone()) {
         Some(name) => (name, true),
-        None => (format!("Speaker {}", id + 1), false),
+        None => (format!("Speaker {}", s.number(id)), false),
     }
 }
 

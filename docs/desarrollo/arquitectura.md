@@ -26,6 +26,12 @@
 
 Cada modelo hace una inferencia a la vez, aunque haya varias transcripciones en curso.
 
+### Llamadas
+
+`audio/call.rs` añade el micrófono mientras la app capturada lo usa. Mantiene las dos pistas a la par, aunque sus relojes difieran, y
+resta de la del usuario lo que sale por los altavoces (AEC3 de WebRTC, con `sonora`). `session::listen` transcribe cada pista por su
+lado con el mismo modelo, y `core/call.rs` las ordena por tiempo y descarta los ecos que queden. Se guarda la mezcla.
+
 ## La app
 
 | Archivo | Papel |

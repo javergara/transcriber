@@ -66,6 +66,7 @@ fn cues(segments: &[Segment]) -> Vec<(f64, f64, String)> {
         }
         flush(&mut cue);
     }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0)); // two people can speak at once
     out
 }
 

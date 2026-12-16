@@ -2,6 +2,7 @@
 //!
 //! Much of this is a Rust port of Earshot (github.com/rjwittams/earshot, Apache 2.0); see NOTICE.
 
+pub mod call;
 pub mod chunker;
 pub mod export;
 pub mod fbank;

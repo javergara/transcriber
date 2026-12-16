@@ -1,5 +1,6 @@
 //! Where audio comes from and goes to on macOS. Everything handed out is 16 kHz mono `f32`.
 pub mod apps;
+pub mod call;
 pub mod media;
 pub mod mic;
 pub mod player;

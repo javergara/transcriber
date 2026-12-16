@@ -3,7 +3,7 @@ use std::sync::{Arc, mpsc::channel};
 use std::time::Instant;
 use transcriber_core::export;
 use transcriber_engine::recogniser::{Device, Options, Recogniser, VoicePrinter};
-use transcriber_engine::session::{Models, Shared, listen, run_ahead};
+use transcriber_engine::session::{Models, Names, Shared, listen, run_ahead};
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().collect();
@@ -27,11 +27,12 @@ fn main() -> anyhow::Result<()> {
         let (tx, rx) = channel();
         std::thread::spawn(move || {
             for c in audio.chunks(1600) {
-                let _ = tx.send(c.to_vec());
+                let _ = tx.send((c.to_vec(), vec![]));
                 std::thread::sleep(std::time::Duration::from_millis(50)); // twice real time
             }
         });
-        listen(models, rx, None::<()>, &shared);
+        let names = Names { user: "Me".into(), others: "Others".into() };
+        listen(models, rx, None::<()>, &names, &shared);
     } else {
         shared.edit(|t| t.audio = audio);
         run_ahead(models, &shared);

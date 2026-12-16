@@ -503,3 +503,38 @@ fn the_extension_is_only_used_when_asked_for(cx: &mut TestAppContext) {
     // choosing a tab is enough for the page: nothing listens for the extension until it's unfolded
     assert!(s.with(|_, cx| settings::get(cx).tab_code.is_none() && !crate::browser::is_on(cx)));
 }
+
+#[gpui_kit::test]
+fn the_users_voice_is_shown_and_can_be_left_out(cx: &mut TestAppContext) {
+    use transcriber_audio::call::State;
+    let _turn = library();
+    keep("a", "Llamada", "hola a todos.", 10);
+    let mut s = Screen::open(cx, true);
+    s.click_at(("entry", 0));
+    // a recording as it looks: nothing is listened to
+    let document = s.app(|this, _, cx| {
+        let document = this.current.clone().unwrap();
+        document.update(cx, |d, _| {
+            d.shared.edit(|t| t.finished = false);
+            (d.entry.kind, d.phase) = (Kind::App, crate::document::Phase::Running);
+        });
+        this.running.push(document.clone());
+        document
+    });
+    let voice = s.with(|_, cx| document.read(cx).voice.clone());
+    assert!(voice.is_wanted());
+    voice.set(State::Heard);
+    s.settle();
+    s.click("my-voice");
+    assert!(!voice.is_wanted());
+    voice.set(State::LeftOut);
+    s.settle();
+    s.click("my-voice");
+    assert!(voice.is_wanted());
+    // and it's the setting that says how the next ones start
+    s.with(|_, cx| settings::change(cx, |s| (s.my_voice, s.my_name) = (false, "Ana".into())));
+    assert_eq!(s.with(|_, cx| settings::get(cx).names().user), "Ana");
+    let entry = history::list()[0].clone();
+    let next = s.with(|_, cx| cx.new(|cx| Document::open(entry, cx)));
+    assert!(!s.with(|_, cx| next.read(cx).voice.is_wanted()));
+}

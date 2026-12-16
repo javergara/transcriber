@@ -31,7 +31,7 @@ unsafe extern "C" {
 }
 
 /// The regular app that a process belongs to.
-fn owner(pid: i32) -> Option<(String, String)> {
+pub(crate) fn owner(pid: i32) -> Option<(String, String)> {
     // SAFETY: takes and returns plain process ids; returns -1 for one it doesn't know.
     let responsible = unsafe { responsibility_get_pid_responsible_for_pid(pid) };
     [responsible, pid].into_iter().filter(|&p| p > 0).find_map(|p| {

@@ -186,6 +186,8 @@ pub struct Speaker {
     alone: bool,
     /// Made by hand for words given to them, not a blank for the next voice heard.
     made: bool,
+    /// The user, heard by their own microphone: never taken for another, nor another for them.
+    pub mine: bool,
 }
 
 /// Someone a speaker sounds like.
@@ -275,6 +277,11 @@ impl Speakers {
         self.speakers.get(self.resolve(id))
     }
 
+    /// What to call a speaker without a name by: the user, who has one, isn't counted.
+    pub fn number(&self, id: usize) -> usize {
+        id + 1 - self.speakers.iter().take(id).filter(|s| s.mine).count()
+    }
+
     /// The speaker that this one was merged into, or itself.
     pub fn resolve(&self, mut id: usize) -> usize {
         while let Some(to) = self.speakers.get(id).and_then(|s| s.merged) {
@@ -322,12 +329,34 @@ impl Speakers {
         self.iter().filter(|(_, s)| s.under.as_ref().is_some_and(|u| u.0 == id)).map(|(i, _)| i).collect()
     }
 
+    /// The user, as heard by their own microphone.
+    pub fn user(&mut self, name: &str) -> usize {
+        self.fixed(name, true)
+    }
+
+    /// Everyone else, when voices aren't told apart.
+    pub fn the_rest(&mut self, name: &str) -> usize {
+        self.fixed(name, false)
+    }
+
+    fn fixed(&mut self, name: &str, mine: bool) -> usize {
+        let there = self.speakers.iter().position(|s| s.mine == mine && s.made);
+        let id = there.unwrap_or_else(|| {
+            self.speakers.push(Speaker { name: Some(name.into()), made: true, mine, ..Default::default() });
+            self.speakers.len() - 1
+        });
+        self.resolve(id)
+    }
+
     /// Labels a segment's words, given a print for each phrase that wants one.
     pub fn label(&mut self, segment: &mut Segment, phrases: &[Phrase], prints: &[Option<Print>], voices: &Voices) {
         for (p, print) in phrases.iter().zip(prints) {
             if let Some(print) = print {
                 self.phrases.push(PhrasePrint { start: p.start, end: p.end, print: print.clone() });
             }
+        }
+        if phrases.is_empty() {
+            return;
         }
         let mut who: Vec<Option<usize>> = phrases
             .iter()
@@ -344,7 +373,14 @@ impl Speakers {
             *w = w.or(last);
             last = *w;
         }
-        let first = who.iter().flatten().next().copied().unwrap_or(0);
+        let first = who.iter().flatten().next().copied().unwrap_or_else(|| {
+            // nothing long enough to judge yet: whoever is there, but the user
+            let there = self.iter().find(|(_, s)| !s.mine).map(|(i, _)| i);
+            there.unwrap_or_else(|| {
+                self.speakers.push(Speaker::default());
+                self.speakers.len() - 1
+            })
+        });
         for (p, w) in phrases.iter().zip(who) {
             let speaker = w.unwrap_or(first);
             for word in &mut segment.words[p.words.clone()] {
@@ -352,15 +388,12 @@ impl Speakers {
             }
             self.last = Some(speaker);
         }
-        if self.speakers.is_empty() && !phrases.is_empty() {
-            self.speakers.push(Speaker::default()); // nothing long enough to judge yet
-        }
         self.guesses.retain(|g| g.end > segment.end);
     }
 
     fn nearest(&self, print: &[f32]) -> Option<(usize, f32)> {
         self.iter()
-            .filter(|(_, s)| s.n > 0)
+            .filter(|(_, s)| s.n > 0 && !s.mine)
             .map(|(i, s)| (i, cosine(print, &unit(&s.sum))))
             .max_by(|a, b| a.1.total_cmp(&b.1))
     }
@@ -734,6 +767,26 @@ mod tests {
                 seg.words[0].speaker.unwrap()
             })
             .collect()
+    }
+
+    #[test]
+    fn the_user_is_never_taken_for_another() {
+        let (mut s, v) = (Speakers::default(), Voices::default());
+        let me = s.user("Yo");
+        assert_eq!((me, s.user("Yo")), (0, 0));
+        // nothing long enough to judge: it's still not the user
+        let mut short = Segment { end: 0.3, words: vec![Word::new("vale.", 0.0, 0.3)], ..Default::default() };
+        let ps = phrases(&short.words);
+        s.label(&mut short, &ps, &[None], &v);
+        assert_eq!(short.words[0].speaker, Some(1));
+        assert_eq!(hear(&mut s, &[alice(), bob()], &v), [1, 2]);
+        // even with a voice of theirs, given by hand
+        s.add(me, &alice());
+        assert_eq!(hear(&mut s, &[alice()], &v), [1]);
+        let rest = s.the_rest("Los demás");
+        assert!(rest != me && s.the_rest("Los demás") == rest && s.user("Yo") == me);
+        assert!(s.get(me).unwrap().mine);
+        assert_eq!((s.number(1), s.number(2)), (1, 2));
     }
 
     fn counts(v: &Voices) -> Vec<(&str, usize)> {
