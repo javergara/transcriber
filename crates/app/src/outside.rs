@@ -23,10 +23,17 @@ const TOO_SOON: Duration = Duration::from_millis(900);
 const JOBS: usize = 50;
 
 /// The server, while it's on.
-#[derive(Default)]
 pub struct Api {
+    /// Where it will listen.
+    pub port: u16,
     pub server: Option<Server>,
     pub error: Option<String>,
+}
+
+impl Default for Api {
+    fn default() -> Self {
+        Self { port: transcriber_api::PORT, server: None, error: None }
+    }
 }
 
 impl Global for Api {}
@@ -53,7 +60,7 @@ impl Workspace {
         if !on {
             (api.server, api.error) = (None, None);
         } else if api.server.is_none() && api.error.is_none() {
-            match transcriber_api::key().and_then(Server::start) {
+            match transcriber_api::key().and_then(|key| Server::start(api.port, key)) {
                 Ok(server) => api.server = Some(server),
                 Err(e) => api.error = Some(format!("{e:#}")),
             }

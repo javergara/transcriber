@@ -708,7 +708,10 @@ impl SettingsWindow {
         let log = api.and_then(|a| a.server.as_ref()).map(|s| s.log()).unwrap_or_default();
         let program = std::env::current_exe().unwrap_or_default().with_file_name("transcriber-mcp");
         let program = program.display().to_string();
-        let address = format!("http://127.0.0.1:{}", transcriber_api::PORT);
+        let address = format!(
+            "http://127.0.0.1:{}",
+            api.and_then(|a| a.server.as_ref()).map_or(transcriber_api::PORT, |s| s.port)
+        );
         let copy = |id: &'static str,
                     label: &'static str,
                     about: &'static str,

@@ -98,6 +98,8 @@ pub struct Logged {
 const LOG: usize = 50;
 
 pub struct Server {
+    /// Where it listens.
+    pub port: u16,
     pub calls: Receiver<Call>,
     log: Arc<Mutex<VecDeque<Logged>>>,
     key: Arc<Mutex<String>>,
@@ -122,8 +124,9 @@ impl State {
 }
 
 impl Server {
-    pub fn start(key: String) -> Result<Self> {
-        Self::start_on(TcpListener::bind((Ipv4Addr::LOCALHOST, PORT)).context("another Transcriber may be open")?, key)
+    /// At a port; 0 for any that's free.
+    pub fn start(port: u16, key: String) -> Result<Self> {
+        Self::start_on(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).context("another Transcriber may be open")?, key)
     }
 
     pub fn start_on(listener: TcpListener, key: String) -> Result<Self> {
@@ -147,7 +150,7 @@ impl Server {
                 }
             });
         })?;
-        Ok(Self { calls, log, key, _stop: stop })
+        Ok(Self { port, calls, log, key, _stop: stop })
     }
 
     /// The latest requests, newest first.

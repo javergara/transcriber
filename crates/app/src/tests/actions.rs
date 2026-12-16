@@ -1,6 +1,7 @@
 //! What can be done with a transcript, and what the settings change.
 use super::*;
 use crate::document::Phase;
+use crate::outside::Api;
 use crate::ui::settings::{Page, SettingsWindow};
 use crate::workspace::Start;
 use gpui_kit::SharedString;
@@ -559,14 +560,122 @@ fn a_voice_is_forgotten(cx: &mut TestAppContext) {
     assert_eq!(left, ["Luis"]);
 }
 
+// ---- programs, from the settings
+
+impl Screen<'_> {
+    /// The settings at the API's page, where the server will take this port; 0 for any that's free.
+    fn open_api(&mut self, port: u16) {
+        self.with(|_, cx| cx.set_global(Api { port, ..Default::default() }));
+        self.open_settings(Page::Api);
+    }
+
+    /// Turns it on, and gives the port it has taken.
+    fn let_in(&mut self) -> u16 {
+        self.click("api");
+        until(self, "programs are let in", |s| s.with(|_, cx| cx.global::<Api>().server.is_some()));
+        self.with(|_, cx| cx.global::<Api>().server.as_ref().unwrap().port)
+    }
+
+    fn copy(&mut self, id: &'static str) -> String {
+        self.click(id);
+        self.cx.read_from_clipboard().and_then(|c| c.text()).unwrap()
+    }
+}
+
+/// What a program with a key is told, if anything answers.
+fn knock(address: &str, key: &str) -> Option<u16> {
+    let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
+    let request = agent.get(address).header("Authorization", format!("Bearer {key}"));
+    request.call().ok().map(|r| r.status().as_u16())
+}
+
+fn transcripts(port: u16) -> String {
+    format!("http://127.0.0.1:{port}/v1/transcripts")
+}
+
 #[gpui_kit::test]
-fn programs_are_kept_out_until_they_are_let_in(cx: &mut TestAppContext) {
+fn programs_get_in_only_while_they_are_let(cx: &mut TestAppContext) {
+    let _turn = library();
+    assert_eq!(Api::default().port, transcriber_api::PORT);
+    let mut s = Screen::open(cx, true);
+    s.open_api(0);
+    assert!(s.with(|_, cx| !settings::get(cx).api && cx.global::<Api>().server.is_none()));
+    s.with(|window, _| assert!(window.try_find("copy-key").is_none() && window.try_find("new-key").is_none()));
+
+    let port = s.let_in();
+    assert!(settings::Settings::load().api);
+    let key = transcriber_api::key().unwrap();
+    assert_eq!((knock(&transcripts(port), &key), knock(&transcripts(port), "no")), (Some(200), Some(401)));
+    let log = s.with(|_, cx| cx.global::<Api>().server.as_ref().unwrap().log());
+    assert_eq!(log.iter().map(|l| l.allowed).collect::<Vec<_>>(), [false, true]); // newest first
+
+    s.click("api");
+    until(&mut s, "programs are kept out", |_| knock(&transcripts(port), &key).is_none());
+    assert!(!settings::Settings::load().api);
+    s.with(|window, _| assert!(window.try_find("copy-key").is_none()));
+
+    // and in again, at the same place
+    s.with(|_, cx| cx.global_mut::<Api>().port = port);
+    assert_eq!(s.let_in(), port);
+    assert_eq!(knock(&transcripts(port), &key), Some(200));
+}
+
+#[gpui_kit::test]
+fn a_renewed_key_shuts_out_the_old_one_at_once(cx: &mut TestAppContext) {
     let _turn = library();
     let mut s = Screen::open(cx, true);
-    assert!(!s.with(|_, cx| settings::get(cx).api));
-    assert!(s.with(|_, cx| cx.default_global::<crate::outside::Api>().server.is_none()));
-    s.open_settings(Page::Api);
-    s.with(|window, _| assert!(window.try_find("copy-key").is_none()));
+    s.open_api(0);
+    let address = transcripts(s.let_in());
+    let old = s.copy("copy-key");
+    assert_eq!((old.as_str(), knock(&address, &old)), (transcriber_api::key().unwrap().as_str(), Some(200)));
+    s.click("new-key");
+    let new = s.copy("copy-key");
+    assert_ne!(old, new);
+    assert_eq!((knock(&address, &old), knock(&address, &new)), (Some(401), Some(200)));
+    // it's the one kept, for when the app is opened again
+    assert_eq!(std::fs::read_to_string(transcriber_api::key_file()).unwrap(), new);
+}
+
+#[gpui_kit::test]
+fn what_is_copied_to_connect_works_as_it_is(cx: &mut TestAppContext) {
+    let _turn = library();
+    let mut s = Screen::open(cx, true);
+    s.open_api(0);
+    let port = s.let_in();
+    let key = transcriber_api::key().unwrap();
+
+    let curl = s.copy("copy-curl");
+    let parts: Vec<_> = curl.split('"').collect();
+    assert_eq!((parts[0], parts[1]), ("curl -H ", format!("Authorization: Bearer {key}").as_str()));
+    assert_eq!(knock(parts[3], &key), Some(200), "{curl}");
+
+    let http: serde_json::Value = serde_json::from_str(&s.copy("copy-http")).unwrap();
+    let server = &http["mcpServers"]["transcriber"];
+    assert_eq!(server["url"], format!("http://127.0.0.1:{port}/mcp"));
+    assert_eq!(server["headers"]["Authorization"], format!("Bearer {key}"));
+
+    // the bundled program reads the key by itself: it isn't left around in others' files
+    let code = s.copy("copy-code");
+    assert!(code.starts_with("claude mcp add --scope user transcriber -- \"") && code.ends_with("/transcriber-mcp\""));
+    let desktop = s.copy("copy-desktop");
+    let read: serde_json::Value = serde_json::from_str(&desktop).unwrap();
+    assert!(read["mcpServers"]["transcriber"]["command"].as_str().unwrap().ends_with("/transcriber-mcp"));
+    assert!(!code.contains(&key) && !desktop.contains(&key));
+}
+
+#[gpui_kit::test]
+fn if_the_port_is_taken_it_says_so_and_can_be_tried_again(cx: &mut TestAppContext) {
+    let _turn = library();
+    let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut s = Screen::open(cx, true);
+    s.open_api(other.local_addr().unwrap().port());
+    s.click("api");
+    until(&mut s, "it says why", |s| s.with(|_, cx| cx.global::<Api>().error.is_some()));
+    assert!(s.with(|_, cx| cx.global::<Api>().server.is_none()));
+    drop(other);
+    s.click("api");
+    s.let_in();
+    assert!(s.with(|_, cx| cx.global::<Api>().error.is_none()));
 }
 
 #[gpui_kit::test]
