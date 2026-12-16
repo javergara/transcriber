@@ -12,6 +12,8 @@ lenguaje de macOS en tu Mac, sin usar la nube de Apple. Solo usa internet cuando
 | Añades una skin o un tema desde un enlace | El sitio que indiques, como GitHub |
 | Descargas un idioma de traducción | Apple, a través de macOS |
 
+Con el plugin de [Obsidian](integraciones/obsidian.md#privacidad), el texto de las llamadas que resumas va al proveedor del agente que elijas.
+
 **Excepción importante:** si conectas un LLM en la nube por [MCP](integraciones/mcp.md), como Claude, lo que lea de tus
 transcripciones va a su proveedor.
 

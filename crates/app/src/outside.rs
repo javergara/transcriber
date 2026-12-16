@@ -32,7 +32,7 @@ pub struct Api {
 
 impl Default for Api {
     fn default() -> Self {
-        Self { port: transcriber_api::PORT, server: None, error: None }
+        Self { port: transcriber_api::port(), server: None, error: None }
     }
 }
 

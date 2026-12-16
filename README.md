@@ -9,6 +9,7 @@ App nativa de macOS que transcribe en tu Mac, sin enviar el audio a ningún serv
 - **Modelos:** Cohere Transcribe 2, Whisper, Parakeet y otros, en GPU o CPU, en la carpeta que elijas.
 - **Resultado:** hablantes con nombre, tiempos por palabra, traducción, subtítulos y búsqueda en todo lo transcrito.
 - **Aspecto:** temas y skins que cualquiera puede crear, en formatos que ya usan otras apps.
+- **Obsidian:** tus llamadas como notas, resumidas por Claude Code, Hermes o el agente que elijas.
 - **Integraciones:** servidor MCP para Claude y otros, y una API para tus scripts.
 
 ## Descargar
@@ -21,6 +22,9 @@ App nativa de macOS que transcribe en tu Mac, sin enviar el audio a ningún serv
 3. Ve a Ajustes del Sistema › Privacidad y seguridad y pulsa «Abrir igualmente».
 
 Todas las versiones están en [Releases](https://github.com/mavalderrama/transcriber/releases).
+
+**¿Usas Obsidian?** Descarga también el [plugin](https://github.com/mavalderrama/transcriber/releases/latest/download/transcriber-obsidian.zip) y sigue
+[su guía](docs/integraciones/obsidian.md#instalar).
 
 ## Compilar
 
@@ -56,6 +60,7 @@ Necesita macOS 26 o posterior, un Mac con Apple Silicon y las Command Line Tools
 | Guía | Qué explica |
 |---|---|
 | [Chrome](docs/integraciones/chrome.md) | Capturar una sola pestaña, sin instalar nada o con la extensión |
+| [Obsidian](docs/integraciones/obsidian.md) | Tus llamadas como notas, con un agente que las resume |
 | [MCP](docs/integraciones/mcp.md) | Usar Transcriber desde Claude, Cursor y otros |
 | [API](docs/integraciones/api.md) | Usarlo desde tus scripts |
 | [Enlaces](docs/integraciones/enlaces.md) | Enlaces `transcriber://` con ajustes |

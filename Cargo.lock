@@ -8310,7 +8310,7 @@ checksum = "7e7f97482b15eaef61f3233de7ddbf6b0fcef437e87df2f714408c4b79112d91"
 
 [[package]]
 name = "transcriber"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "anyhow",
  "gpui-kit",
@@ -8342,7 +8342,7 @@ dependencies = [
 
 [[package]]
 name = "transcriber-api"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "anyhow",
  "axum",
@@ -8360,7 +8360,7 @@ dependencies = [
 
 [[package]]
 name = "transcriber-audio"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "anyhow",
  "cidre",
@@ -8379,7 +8379,7 @@ dependencies = [
 
 [[package]]
 name = "transcriber-core"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -8388,7 +8388,7 @@ dependencies = [
 
 [[package]]
 name = "transcriber-engine"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "anyhow",
  "hound",
@@ -8407,7 +8407,7 @@ dependencies = [
 
 [[package]]
 name = "transcriber-translate"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -8416,7 +8416,7 @@ dependencies = [
 
 [[package]]
 name = "transcriber-web"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "anyhow",
  "axum",

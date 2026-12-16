@@ -62,6 +62,18 @@ el [inspector](uso/hablantes.md).
 
 **Cambié un archivo de letra y sigue la anterior.** Reinicia la app: las letras no se pueden descargar de la memoria.
 
+## Obsidian
+
+**El panel pide abrir Transcriber.** Tiene que estar abierto y con la API encendida en Ajustes › API y MCP.
+
+**Un agente sale desactivado.** No está instalado, o está en una carpeta poco habitual. Los ajustes del plugin dicen dónde lo encontró; si hace falta,
+añádelo en «Añadir otro» con su ruta completa.
+
+**Hermes tarda mucho.** Depende de su modelo: con los que razonan, una petición puede llevar más de un minuto. Elige otro en el panel o en Hermes.
+
+**El agente no pudo resumir.** El panel dice por qué; lo habitual es haber llegado al límite del plan o quedarse sin saldo. Pulsa «Reintentar», o
+cambia de agente antes.
+
 ## API y MCP
 
 | Respuesta | Motivo |

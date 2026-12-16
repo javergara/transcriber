@@ -3,6 +3,7 @@
 ```sh
 cargo test --workspace
 node --test crates/web/tests/*.test.mjs
+(cd obsidian && npm ci && npm run check && npm test)
 cargo clippy --workspace --all-targets
 cargo fmt --check
 ```
@@ -21,6 +22,7 @@ cambiarlo. La regla completa está en [`.claude/rules/tdd.md`](../../.claude/rul
 | `crates/engine` | Descargas, carpeta de modelos, catálogo, historial, podcasts y la transcripción en curso, con un modelo simulado: los dos lados de una llamada, parar, cancelar y continuar |
 | `crates/web/tests` | La página: claves, orígenes, sonido, texto y cierre de sesiones |
 | `crates/web/tests/worklet.test.mjs` | Cómo entrega el navegador el sonido de la pestaña, con la página y con la extensión |
+| `obsidian/tests` | El plugin: la API, las notas, la importación automática, la cola y los agentes, con programas simulados |
 | `crates/api/tests` | El servidor entero: seguridad, rutas y MCP por HTTP y stdio |
 | `crates/app/src/{themes,skins}.rs` | Formatos, errores con su línea y archivos hostiles |
 | `crates/app/src/ui/theme.rs` | Que todo se lea en todos los temas |
@@ -45,6 +47,7 @@ Ningún test abre el micrófono, graba la Mac, hace sonar nada ni usa tus datos.
 - Micrófono, una app y todo el sistema.
 - Una llamada real, con auriculares y sin ellos: que la barra diga «también tu voz» y que el botón la quite.
 - Una pestaña en Chrome, con la página y con la extensión.
+- El plugin en Obsidian: importar, resumir, preguntar y conceder o denegar un permiso, con Claude Code y con Hermes.
 - Los permisos de macOS, al aceptarlos y al rechazarlos.
 
 ## Probar sin la interfaz

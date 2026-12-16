@@ -13,6 +13,7 @@ Un cambio sin su documentación no está terminado.
 | Lo que se ve o se hace en la app | La guía de `docs/uso/` y, si es un atajo, `docs/uso/atajos.md` |
 | La API o el MCP | `docs/integraciones/api.md` y `mcp.md`, y las descripciones de `crates/api/src/tools.rs` y `ops.rs`, que son lo que lee el LLM |
 | La captura en el navegador | `docs/integraciones/chrome.md` |
+| El plugin de Obsidian, o algo de la API que use | `docs/integraciones/obsidian.md` |
 | Los enlaces `transcriber://` | `docs/integraciones/enlaces.md` |
 | Los modelos | `docs/modelos.md` |
 | El formato de skins | `docs/skins.md` y `docs/skin.schema.json` |
@@ -32,7 +33,9 @@ Es obligatorio: [.claude/rules/tdd.md](.claude/rules/tdd.md).
 ```sh
 cargo test --workspace
 node --test crates/web/tests/*.test.mjs
+(cd obsidian && npm ci && npm run check && npm test)
 cargo clippy --workspace --all-targets
 cargo fmt --check
 scripts/bundle.sh            # deja la app en dist/Transcriber.app
+scripts/obsidian.sh          # deja el plugin en dist/transcriber-obsidian.zip
 ```
