@@ -130,14 +130,20 @@ impl Workspace {
         }
         let entry = Entry::for_file(&path, &s.model().id, &options).map_err(|e| Refusal::new(400, format!("{e:#}")))?;
         let known = history::find(&entry.id);
-        let document = match (self.open_document(&entry.id, cx), known) {
+        // one that is open but was left unfinished goes on, as it would from the library
+        let open = self.open_document(&entry.id, cx).filter(|d| d.read(cx).is_running() || d.read(cx).entry.complete);
+        let document = match (open, known) {
             (Some(open), _) => open,
             (None, Some(known)) if known.complete => cx.new(|cx| Document::open(known, cx)),
             (None, known) => {
                 let entry = Entry { audio: Some(path.clone()), kind: Kind::File, ..known.unwrap_or(entry) };
+                let id = entry.id.clone();
                 let document = cx.new(|cx| Document::start(entry, Sound::File(path), false, options.language, cx));
                 self.watch(&document, window, cx);
                 self.running.push(document.clone());
+                if self.current.as_ref().is_some_and(|c| c.read(cx).entry.id == id) {
+                    self.show(Some(document.clone()), window, cx);
+                }
                 document
             }
         };
@@ -164,8 +170,10 @@ impl Workspace {
             JobState::Done => 1.0,
             _ => d.shared.read().progress.unwrap_or(0.0),
         };
+        // what was done before it ended is kept, even if it was never on screen
+        let words = !d.shared.read().segments.is_empty();
         let transcript_id =
-            (state != JobState::Running && !d.shown.is_empty() || state == JobState::Done).then(|| d.entry.id.clone());
+            (state != JobState::Running && words || state == JobState::Done).then(|| d.entry.id.clone());
         Ok(Job { id: id.clone(), state, progress, transcript_id, error })
     }
 

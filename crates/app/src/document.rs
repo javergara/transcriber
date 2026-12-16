@@ -210,6 +210,7 @@ impl Document {
             (t.segments, t.speakers, t.chunks, t.finished) = (segments, speakers, chunks, true);
         });
         this.kept = this.shared.version();
+        this.stopped = !this.entry.complete; // changing it doesn't finish it
         this.shown.list.set_follow_mode(FollowMode::Normal);
         let Some(path) = this.entry.audio.clone().filter(|p| p.is_file()) else {
             let text = tr(

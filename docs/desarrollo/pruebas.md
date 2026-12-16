@@ -26,6 +26,7 @@ cambiarlo. La regla completa está en [`.claude/rules/tdd.md`](../../.claude/rul
 | `crates/app/src/ui/theme.rs` | Que todo se lea en todos los temas |
 | `crates/app/src/tests.rs` | Clics y teclado sobre una ventana simulada, incluidos el aviso de grabación y tu voz en las llamadas. Los principales se repiten con cada skin |
 | `crates/app/src/tests/actions.rs` | Exportar, borrar, reproducir, hablantes, archivos, podcasts y los ajustes, incluidos encender la API, renovar su clave y lo que se copia para conectar |
+| `crates/app/src/tests/programs.rs` | Lo que hace la app cuando un programa le pide transcribir, seguir o cancelar una tarea, poner nombres o detener una grabación |
 | `crates/app/src/translation.rs` | Qué frases se traducen y qué pasa con cada respuesta de macOS |
 | `crates/translate/tests` | Traducción real; se salta si faltan los idiomas |
 

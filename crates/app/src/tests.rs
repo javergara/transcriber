@@ -1,5 +1,6 @@
 //! Using the app as a person would: clicks and keys on a window that isn't shown.
 mod actions;
+mod programs;
 
 use crate::document::{Document, Sound};
 use crate::settings::{self, Source, View};

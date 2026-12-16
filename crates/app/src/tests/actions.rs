@@ -12,7 +12,7 @@ use transcriber_engine::models::{DEFAULT, store};
 use transcriber_engine::session;
 
 /// Ten seconds of silence: nothing is heard if it's played.
-fn silence(path: &Path) {
+pub(super) fn silence(path: &Path) {
     session::write_wav(path, &[0.0; 160_000]).unwrap();
 }
 
@@ -27,12 +27,12 @@ fn keep_with_sound(id: &str, name: &str, text: &str) -> PathBuf {
     path
 }
 
-fn document(s: &mut Screen) -> Entity<Document> {
+pub(super) fn document(s: &mut Screen) -> Entity<Document> {
     s.app(|this, _, _| this.current.clone().unwrap())
 }
 
 /// Waits for what is done in other threads.
-fn until(s: &mut Screen, what: &str, mut done: impl FnMut(&mut Screen) -> bool) {
+pub(super) fn until(s: &mut Screen, what: &str, mut done: impl FnMut(&mut Screen) -> bool) {
     for _ in 0..200 {
         if done(s) {
             return;
@@ -204,12 +204,10 @@ fn the_inspector_changes_how_it_looks(cx: &mut TestAppContext) {
     assert!(settings::Settings::load().one_lane);
 }
 
-#[gpui_kit::test]
-fn speakers_are_named_joined_and_set_apart(cx: &mut TestAppContext) {
-    let _turn = library();
-    keep("a", "Reunión", "hola qué tal todo bien", 10);
-    // a transcript's speakers are known by their voice: here, two that differ
-    let entry = history::find("a").unwrap();
+/// A transcript whose speakers are known by their voice: here, two that differ.
+pub(super) fn keep_with_voices(id: &str) {
+    keep(id, "Reunión", "hola qué tal todo bien", 10);
+    let entry = history::find(id).unwrap();
     let mut contents = entry.load();
     let mut voices = Default::default();
     for (print, at) in [(vec![1.0, 0.0], 0.0), (vec![0.0, 1.0], 20.0)] {
@@ -225,7 +223,12 @@ fn speakers_are_named_joined_and_set_apart(cx: &mut TestAppContext) {
     }
     contents.speakers.rename(0, "", &mut voices);
     history::save(entry, &contents).unwrap();
+}
 
+#[gpui_kit::test]
+fn speakers_are_named_joined_and_set_apart(cx: &mut TestAppContext) {
+    let _turn = library();
+    keep_with_voices("a");
     let mut s = Screen::open(cx, true);
     s.click_at(("entry", 0));
     s.press("alt-cmd-i");
@@ -336,7 +339,7 @@ fn files_open_what_was_done_and_ask_for_what_is_missing(cx: &mut TestAppContext)
     assert!(s.asks() && s.app(|this, _, _| this.running.is_empty()));
 }
 
-fn remove_models() {
+pub(super) fn remove_models() {
     for m in store().speech() {
         let _ = std::fs::remove_file(store().path(&m));
     }
@@ -472,7 +475,7 @@ fn the_users_voice_and_name_are_set(cx: &mut TestAppContext) {
 }
 
 /// As if it had been downloaded.
-fn place(id: &str) -> PathBuf {
+pub(super) fn place(id: &str) -> PathBuf {
     let model = store().find(id).unwrap();
     let path = store().path(&model);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
