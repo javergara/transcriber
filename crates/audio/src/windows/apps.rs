@@ -3,6 +3,7 @@
 use crate::{Resampler, Sink};
 use anyhow::{Context, Result, anyhow};
 use std::collections::{BTreeMap, HashMap};
+use std::mem::ManuallyDrop;
 use std::sync::Mutex;
 use std::sync::mpsc::{Sender, TryRecvError, channel};
 use std::time::{Duration, Instant};
@@ -317,6 +318,41 @@ impl IActivateAudioInterfaceCompletionHandler_Impl for Opened_Impl {
 const RATE: u32 = 48_000;
 const CHANNELS: usize = 2;
 
+/// What to ask Windows for: one process tree's sound, or everything else's.
+fn loopback(process: u32, target: &Target) -> AUDIOCLIENT_ACTIVATION_PARAMS {
+    let mode = match target {
+        Target::System => PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+        Target::App(_) => PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE,
+    };
+    AUDIOCLIENT_ACTIVATION_PARAMS {
+        ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
+        Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
+            ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
+                TargetProcessId: process,
+                ProcessLoopbackMode: mode,
+            },
+        },
+    }
+}
+
+/// The parameters as Windows takes them: a blob that points at them. It owns nothing, so it's never let go:
+/// dropping a `PROPVARIANT` clears it, which would hand `params`, on the stack, to `CoTaskMemFree`.
+fn activation(params: &mut AUDIOCLIENT_ACTIVATION_PARAMS) -> ManuallyDrop<PROPVARIANT> {
+    let blob = BLOB {
+        cbSize: size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32,
+        pBlobData: (params as *mut AUDIOCLIENT_ACTIVATION_PARAMS).cast(),
+    };
+    ManuallyDrop::new(PROPVARIANT {
+        Anonymous: PROPVARIANT_0 {
+            Anonymous: ManuallyDrop::new(PROPVARIANT_0_0 {
+                vt: VT_BLOB,
+                Anonymous: PROPVARIANT_0_0_0 { blob },
+                ..Default::default()
+            }),
+        },
+    })
+}
+
 /// One process tree's sound, or the system's without one.
 struct Loopback {
     client: IAudioClient,
@@ -330,39 +366,17 @@ struct Loopback {
 
 impl Loopback {
     fn start(process: u32, target: &Target) -> Result<Self> {
-        let mode = match target {
-            Target::System => PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
-            Target::App(_) => PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE,
-        };
-        let mut params = AUDIOCLIENT_ACTIVATION_PARAMS {
-            ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
-            Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
-                ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
-                    TargetProcessId: process,
-                    ProcessLoopbackMode: mode,
-                },
-            },
-        };
-        let blob =
-            BLOB { cbSize: size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32, pBlobData: (&raw mut params).cast() };
-        let property = PROPVARIANT {
-            Anonymous: PROPVARIANT_0 {
-                Anonymous: std::mem::ManuallyDrop::new(PROPVARIANT_0_0 {
-                    vt: VT_BLOB,
-                    Anonymous: PROPVARIANT_0_0_0 { blob },
-                    ..Default::default()
-                }),
-            },
-        };
+        let mut params = loopback(process, target);
+        let property = activation(&mut params);
         let (done, opened) = channel();
         let handler: IActivateAudioInterfaceCompletionHandler = Opened(Mutex::new(Some(done))).into();
-        // SAFETY: `params` and `property` outlive the call, which copies them; the rest are COM calls on a thread
-        // that has COM, with buffers of the sizes they're given.
+        // SAFETY: `params` and `property`, which points at it, outlive the call, which copies them; the rest are COM
+        // calls on a thread that has COM, with buffers of the sizes they're given.
         unsafe {
             let operation = ActivateAudioInterfaceAsync(
                 VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK,
                 &IAudioClient::IID,
-                Some(&raw const property),
+                Some(&raw const *property),
                 &handler,
             )
             .context("Windows can't listen to other apps; it needs Windows 10 version 2004 or later")?;
@@ -484,6 +498,34 @@ mod tests {
         assert_eq!(owner(31, &all), Some(31), "an app started from another is its own");
         assert_eq!(owner(40, &all), Some(40));
         assert_eq!(owner(77, &all), None);
+    }
+
+    #[test]
+    fn the_activation_points_at_its_parameters_and_frees_nothing() {
+        let mut params = loopback(1234, &Target::App("ms-teams.exe".into()));
+        for _ in 0..3 {
+            let property = activation(&mut params);
+            // SAFETY: made just above as a blob.
+            let blob = unsafe { property.Anonymous.Anonymous.Anonymous.blob };
+            assert_eq!(property_type(&property), VT_BLOB);
+            assert_eq!(blob.pBlobData, (&raw mut params).cast());
+            assert_eq!(blob.cbSize as usize, size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>());
+        } // each goes here: freeing the blob, which is on the stack, would bring the process down
+        // SAFETY: made by `loopback` as process loopback parameters.
+        let process = unsafe { params.Anonymous.ProcessLoopbackParams };
+        assert_eq!(process.TargetProcessId, 1234);
+        assert_eq!(process.ProcessLoopbackMode, PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE);
+        let system = loopback(7, &Target::System);
+        // SAFETY: as above.
+        assert_eq!(
+            unsafe { system.Anonymous.ProcessLoopbackParams }.ProcessLoopbackMode,
+            PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE
+        );
+    }
+
+    fn property_type(property: &PROPVARIANT) -> windows::Win32::System::Variant::VARENUM {
+        // SAFETY: every PROPVARIANT starts with its type.
+        unsafe { property.Anonymous.Anonymous.vt }
     }
 
     #[test]

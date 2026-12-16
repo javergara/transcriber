@@ -44,8 +44,13 @@ fn app() -> Option<PathBuf> {
 fn open(app: &std::path::Path) {
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("/usr/bin/open").arg("-g").arg(app).status();
+    // the app's own input and output stay apart from this program's, which are its messages with the client
     #[cfg(windows)]
-    let _ = std::process::Command::new(app).spawn();
+    let _ = std::process::Command::new(app)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
 }
 
 /// Opens the app behind the others, if it isn't open, and waits for it to answer.
