@@ -69,6 +69,12 @@ pub enum Call {
         title: String,
         reply: Reply<()>,
     },
+    /// To a folder, by id, or out of any.
+    Move {
+        id: String,
+        folder: Option<String>,
+        reply: Reply<()>,
+    },
     NameSpeaker {
         id: String,
         speaker: usize,

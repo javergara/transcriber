@@ -2,6 +2,7 @@
 use crate::hub::{hub, use_model};
 use crate::i18n::{fill, size, tr};
 use crate::measure::{Load, memory};
+use crate::naming::{Naming, why};
 use crate::outside::Api;
 use crate::settings;
 use crate::ui::appearance::AppearancePage;
@@ -22,6 +23,7 @@ use std::time::Duration;
 use transcriber_engine::models::{self, CATALOG, HubFile, Model, Times, VOICE, store};
 use transcriber_engine::recogniser::Device;
 use transcriber_engine::{files, history, session};
+use transcriber_translate::title::Status;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Page {
@@ -59,6 +61,8 @@ pub struct SettingsWindow {
     load: Load,
     appearance: Entity<AppearancePage>,
     pub my_name: Entity<InputState>,
+    /// Whether names can be suggested.
+    titles: Status,
 }
 
 /// The page with this number, for pictures of them.
@@ -197,6 +201,11 @@ fn change_folder(to: Option<PathBuf>, window: &mut Window, cx: &mut App) {
     });
 }
 
+fn can_name(cx: &mut App) -> Status {
+    let status = cx.default_global::<Naming>().status.clone();
+    status(None)
+}
+
 fn all_models() -> Vec<Model> {
     store().speech().into_iter().chain(store().find(VOICE)).collect()
 }
@@ -251,14 +260,29 @@ impl SettingsWindow {
             }
         })
         .detach();
+        cx.observe_window_activation(window, |this, _, cx| {
+            this.titles = can_name(cx); // it may have been turned on meanwhile
+            cx.notify();
+        })
+        .detach();
         let appearance = cx.new(|cx| AppearancePage::new(window, cx));
         cx.on_release(|this, cx| this.appearance.update(cx, |a, cx| a.stop_editing(cx))).detach();
-        Self { page, address, found: vec![], looking: false, note: "".into(), load: Load::new(), appearance, my_name }
+        Self {
+            page,
+            address,
+            found: vec![],
+            looking: false,
+            note: "".into(),
+            load: Load::new(),
+            appearance,
+            my_name,
+            titles: can_name(cx),
+        }
     }
 
     fn go_to(&mut self, page: Page, cx: &mut Context<Self>) {
         self.appearance.update(cx, |a, cx| a.stop_editing(cx));
-        self.page = page;
+        (self.page, self.titles) = (page, can_name(cx));
         cx.notify();
     }
 
@@ -319,23 +343,55 @@ impl SettingsWindow {
             );
         let calls =
             div().flex().flex_col().gap(theme::space(3.)).child(heading(tr("LLAMADAS", "CALLS"), cx)).child(calls);
-        div().flex().flex_col().gap(theme::space(5.)).child(calls).child(heading(tr("ATAJOS", "SHORTCUTS"), cx)).child(
-            card(cx).p(theme::space(4.)).gap(theme::space(2.)).children(
-                [
-                    (tr("Nueva transcripción", "New transcript"), "⌘N"),
-                    (tr("Abrir archivos", "Open files"), "⌘O"),
-                    (tr("Grabar o detener", "Record or stop"), "⌘R"),
-                    (tr("Buscar", "Search"), "⌘F"),
-                    (tr("Reproducir o pausar", "Play or pause"), tr("Espacio", "Space")),
-                    (tr("Copiar el texto", "Copy the text"), "⇧⌘C"),
-                    (tr("Exportar", "Export"), "⌘E"),
-                    (tr("Barra lateral", "Sidebar"), "⌥⌘S"),
-                    (tr("Hablantes y detalles", "Speakers and details"), "⌥⌘I"),
-                    (tr("Pantalla completa", "Full screen"), "⌃⌘F"),
-                ]
-                .map(|(what, key)| fact(what, key, cx)),
-            ),
-        )
+        let names = card(cx)
+            .p(theme::space(4.))
+            .gap(theme::space(3.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(tr("Poner nombre a las grabaciones al terminar", "Name recordings once they end"))
+                    .child(
+                        Switch::new("name-them")
+                            .checked(settings::get(cx).name_them)
+                            .on_click(|on: &bool, _, cx| settings::change(cx, |s| s.name_them = *on)),
+                    ),
+            )
+            .child(note(
+                tr(
+                    "Según lo que se dijo, con el modelo de lenguaje de macOS: nada sale de esta Mac. Puedes volver al nombre anterior con clic derecho en la lista.",
+                    "After what was said, with macOS's language model: nothing leaves this Mac. Right-click it in the list to go back to the name it had.",
+                ),
+                cx,
+            ))
+            .children(why(self.titles).map(|w| note(w, cx).text_color(cx.theme().foreground)));
+        let names =
+            div().flex().flex_col().gap(theme::space(3.)).child(heading(tr("NOMBRES", "NAMES"), cx)).child(names);
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::space(5.))
+            .child(calls)
+            .child(names)
+            .child(heading(tr("ATAJOS", "SHORTCUTS"), cx))
+            .child(
+                card(cx).p(theme::space(4.)).gap(theme::space(2.)).children(
+                    [
+                        (tr("Nueva transcripción", "New transcript"), "⌘N"),
+                        (tr("Abrir archivos", "Open files"), "⌘O"),
+                        (tr("Grabar o detener", "Record or stop"), "⌘R"),
+                        (tr("Buscar", "Search"), "⌘F"),
+                        (tr("Reproducir o pausar", "Play or pause"), tr("Espacio", "Space")),
+                        (tr("Copiar el texto", "Copy the text"), "⇧⌘C"),
+                        (tr("Exportar", "Export"), "⌘E"),
+                        (tr("Barra lateral", "Sidebar"), "⌥⌘S"),
+                        (tr("Hablantes y detalles", "Speakers and details"), "⌥⌘I"),
+                        (tr("Pantalla completa", "Full screen"), "⌃⌘F"),
+                    ]
+                    .map(|(what, key)| fact(what, key, cx)),
+                ),
+            )
     }
 
     fn models(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {

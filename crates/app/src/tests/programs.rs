@@ -1,5 +1,5 @@
 //! What the app does when a program asks for something, through the API or MCP.
-use super::actions::{document, keep_with_voices, place, remove_models, silence, until};
+use super::actions::{document, keep_with_voices, open, place, remove_models, silence, until};
 use super::*;
 use crate::document::Phase;
 use std::path::PathBuf;
@@ -105,12 +105,6 @@ fn keep_file(s: &mut Screen, path: &Path, complete: bool) -> String {
     let contents = Contents { segments: said("ya"), ..Default::default() };
     history::save(Entry { complete, chunks: 1, ..entry }, &contents).unwrap();
     id
-}
-
-fn open(s: &mut Screen, id: &str) {
-    let entry = history::find(id).unwrap();
-    s.app(|this, window, cx| this.open_entry(entry, window, cx));
-    s.settle();
 }
 
 /// A recording as it looks while it gets ready: nothing is listened to.
@@ -377,4 +371,33 @@ fn a_program_stops_only_what_a_program_started(cx: &mut TestAppContext) {
     assert_eq!(s.stop_recording(), Ok(Recording { transcript_id: id, recording: false }));
     assert!(s.with(|_, cx| !theirs.read(cx).is_running()) && s.running() == 0);
     assert_eq!(status(s.stop_recording()), Some(404));
+}
+
+// ---- folders
+
+#[gpui_kit::test]
+fn a_transcript_is_put_in_a_folder_and_seen_there(cx: &mut TestAppContext) {
+    let _turn = library();
+    keep("a", "Reunión", "el presupuesto sube.", 10);
+    let work = history::create_folder("Trabajo").unwrap();
+    let mut s = Screen::open(cx, true);
+    let put = |s: &mut Screen, id: &str, folder: Option<&str>| {
+        let (id, folder) = (id.to_owned(), folder.map(Into::into));
+        let answer = s.told(|reply| Call::Move { id, folder, reply });
+        s.settle();
+        answer
+    };
+    let shown = |s: &mut Screen| s.app(|this, _, _| this.entries[0].folder.clone());
+    for opened in [false, true] {
+        if opened {
+            open(&mut s, "a");
+        }
+        assert_eq!(put(&mut s, "a", Some(&work.id)), Ok(()));
+        assert_eq!((history::find("a").unwrap().folder, shown(&mut s)), (Some(work.id.clone()), Some(work.id.clone())));
+        assert_eq!(put(&mut s, "a", None), Ok(()));
+        assert_eq!((history::find("a").unwrap().folder, shown(&mut s)), (None, None));
+    }
+    // one deleted meanwhile: whoever asked is told, and not the user
+    assert_eq!(status(put(&mut s, "a", Some("gone"))), Some(404));
+    assert!(s.app(|this, _, _| this.error.is_none()));
 }

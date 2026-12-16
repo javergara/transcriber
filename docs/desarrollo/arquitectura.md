@@ -7,7 +7,7 @@
 | `crates/core` | Lógica pura, sin interfaz ni macOS: modo en vivo, cortes, hablantes, maquetación, exportación |
 | `crates/audio` | Micrófonos, audio de apps, pestañas, lectura de archivos y reproducción |
 | `crates/engine` | Modelos y su carpeta, reconocimiento, sesiones, historial y podcasts |
-| `crates/translate` | Puente en Swift con la traducción de Apple |
+| `crates/translate` | Puente en Swift con la traducción de Apple y con el modelo de lenguaje de macOS, que sugiere los nombres |
 | `crates/web` | La página para compartir una pestaña: servidor, sesiones y archivos |
 | `crates/api` | API HTTP, servidor MCP y el programa `transcriber-mcp` |
 | `crates/app` | La ventana, con GPUI |

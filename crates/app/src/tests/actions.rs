@@ -31,6 +31,12 @@ pub(super) fn document(s: &mut Screen) -> Entity<Document> {
     s.app(|this, _, _| this.current.clone().unwrap())
 }
 
+pub(super) fn open(s: &mut Screen, id: &str) {
+    let entry = history::find(id).unwrap();
+    s.app(|this, window, cx| this.open_entry(entry, window, cx));
+    s.settle();
+}
+
 /// Waits for what is done in other threads.
 pub(super) fn until(s: &mut Screen, what: &str, mut done: impl FnMut(&mut Screen) -> bool) {
     for _ in 0..200 {
@@ -54,7 +60,7 @@ impl Screen<'_> {
     }
 
     /// From here on, what is done is done in the settings, at a page. They're tall, so that nothing is out of reach.
-    fn open_settings(&mut self, page: Page) -> Entity<SettingsWindow> {
+    pub(super) fn open_settings(&mut self, page: Page) -> Entity<SettingsWindow> {
         let mut view = None;
         let window = self.cx.open_window(size(px(820.), px(4000.)), |window, cx| {
             let settings = cx.new(|cx| SettingsWindow::new(page, window, cx));

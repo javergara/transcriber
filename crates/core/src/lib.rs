@@ -13,6 +13,7 @@ pub mod live;
 pub mod loudness;
 pub mod silence;
 pub mod speakers;
+pub mod title;
 pub mod types;
 
 pub const SAMPLE_RATE: usize = 16_000;

@@ -2,7 +2,8 @@
 
 ## Qué sale de tu Mac
 
-El audio y las transcripciones se procesan en tu Mac, y la app no tiene telemetría. Solo usa internet cuando tú:
+El audio y las transcripciones se procesan en tu Mac, y la app no tiene telemetría. Los nombres sugeridos también: los hace el modelo de
+lenguaje de macOS en tu Mac, sin usar la nube de Apple. Solo usa internet cuando tú:
 
 | Acción | Con quién conecta |
 |---|---|
@@ -22,7 +23,7 @@ En `~/Library/Application Support/Transcriber`:
 |---|---|
 | `models/` | Modelos, salvo que elijas otra carpeta |
 | `models.json` | La carpeta elegida y los modelos que añadiste |
-| `history/` | Transcripciones y grabaciones (`.json`, `.txt`, `.wav`) |
+| `history/` | Transcripciones y grabaciones (`.json`, `.txt`, `.wav`), y tus carpetas (`folders.json`) |
 | `podcasts/` | Episodios descargados |
 | `voices.json` | Voces con nombre |
 | `themes/`, `skins/` | Temas y skins que añadas o crees |

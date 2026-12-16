@@ -90,6 +90,11 @@ impl Workspace {
                 self.rename(&id, &title, cx);
                 let _ = reply.send(Ok(()));
             }
+            Call::Move { id, folder, reply } => {
+                let moved = history::move_to(&id, folder.as_deref());
+                let _ = reply.send(moved.map_err(|e| Refusal::new(404, format!("{e:#}"))));
+                self.look_up(cx);
+            }
             Call::NameSpeaker { id, speaker, name, reply } => {
                 let _ = reply.send(self.name_speaker(&id, speaker, &name, cx));
             }

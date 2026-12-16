@@ -4,9 +4,9 @@ import SwiftUI
 import Translation
 
 /// Written before the semaphore is signalled and read after it.
-private final class Box<T>: @unchecked Sendable { var value: T? }
+final class Box<T>: @unchecked Sendable { var value: T? }
 
-private func wait<T: Sendable>(_ work: @escaping @Sendable () async -> T) -> T? {
+func wait<T: Sendable>(_ work: @escaping @Sendable () async -> T) -> T? {
     let box = Box<T>(), done = DispatchSemaphore(value: 0)
     Task.detached {
         box.value = await work()

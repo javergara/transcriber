@@ -552,7 +552,7 @@ impl Document {
     pub fn rename(&mut self, name: &str, cx: &mut Context<Self>) {
         let name = name.trim();
         if !name.is_empty() && name != self.entry.name {
-            self.entry.name = name.into();
+            self.entry.rename(name);
             self.keep(cx);
             cx.notify();
         }

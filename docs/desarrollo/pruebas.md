@@ -16,7 +16,7 @@ cambiarlo. La regla completa está en [`.claude/rules/tdd.md`](../../.claude/rul
 
 | Dónde | Qué prueba |
 |---|---|
-| `crates/core` | Modo en vivo, cortes, hablantes, maquetación, pausas, exportación, la onda y las frases repetidas por el eco de una llamada |
+| `crates/core` | Modo en vivo, cortes, hablantes, maquetación, pausas, exportación, la onda, los nombres sugeridos y las frases repetidas por el eco de una llamada |
 | `crates/audio` | Remuestreo, lectura de archivos, reproductor, el servidor de pestañas y las llamadas: cuándo se incluye tu voz, eco y relojes distintos |
 | `crates/engine` | Descargas, carpeta de modelos, catálogo, historial, podcasts y la transcripción en curso, con un modelo simulado: los dos lados de una llamada, parar, cancelar y continuar |
 | `crates/web/tests` | La página: claves, orígenes, sonido, texto y cierre de sesiones |
@@ -26,9 +26,10 @@ cambiarlo. La regla completa está en [`.claude/rules/tdd.md`](../../.claude/rul
 | `crates/app/src/ui/theme.rs` | Que todo se lea en todos los temas |
 | `crates/app/src/tests.rs` | Clics y teclado sobre una ventana simulada, incluidos el aviso de grabación y tu voz en las llamadas. Los principales se repiten con cada skin |
 | `crates/app/src/tests/actions.rs` | Exportar, borrar, reproducir, hablantes, archivos, podcasts y los ajustes, incluidos encender la API, renovar su clave y lo que se copia para conectar |
+| `crates/app/src/tests/folders.rs` | Carpetas, arrastrar y nombres sugeridos, con un modelo simulado |
 | `crates/app/src/tests/programs.rs` | Lo que hace la app cuando un programa le pide transcribir, seguir o cancelar una tarea, poner nombres o detener una grabación |
 | `crates/app/src/translation.rs` | Qué frases se traducen y qué pasa con cada respuesta de macOS |
-| `crates/translate/tests` | Traducción real; se salta si faltan los idiomas |
+| `crates/translate/tests` | Traducción y nombres con los modelos reales de macOS; se saltan si no están |
 
 Algunas solo se ejecutan si se piden:
 
@@ -77,6 +78,7 @@ TRANSCRIBER_HOME=/tmp/prueba TRANSCRIBER_SNAPSHOT=captura.png target/release/tra
 | Variable | Efecto |
 |---|---|
 | `TRANSCRIBER_OPEN=1` | Abre la transcripción más reciente |
+| `TRANSCRIBER_NAME=1` | Pide un nombre para la más reciente, con el modelo real |
 | `TRANSCRIBER_SEARCH=texto` | Busca en la biblioteca |
 | `TRANSCRIBER_SETTINGS=n` | Captura los ajustes en esa página, contando desde 0 |
 | `TRANSCRIBER_SNAPSHOT_EDIT=1` | Con los ajustes en la página 1, abre el editor de la skin en uso |

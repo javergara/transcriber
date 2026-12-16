@@ -9,6 +9,7 @@ use crate::themes::is_theme_file;
 use crate::ui::appearance::offer;
 use crate::ui::inspector::Inspector;
 use crate::ui::podcasts::Fetch;
+use crate::ui::sidebar::FolderNamed;
 use crate::ui::theme;
 use crate::{link, when};
 use gpui_kit::component::WindowExt;
@@ -25,7 +26,7 @@ use transcriber_audio::apps::{self, App as AudioApp};
 use transcriber_audio::call;
 use transcriber_audio::mic::{self, Microphone};
 use transcriber_audio::tab::{self, Refusal, TabRequest};
-use transcriber_engine::history::{self, Entry, Kind};
+use transcriber_engine::history::{self, Entry, Folder, Kind, Named};
 use transcriber_web::Live;
 
 const TICK: Duration = Duration::from_millis(100);
@@ -40,7 +41,15 @@ pub struct Workspace {
     pub search: Entity<InputState>,
     /// The entry whose title is being changed in the list.
     pub renaming: Option<(String, Entity<InputState>)>,
+    /// The user's folders, in order.
+    pub folders: Vec<Folder>,
+    /// The folder whose name is being written.
+    pub folder_named: Option<FolderNamed>,
+    /// Transcripts, by id, whose name the model is thinking of.
+    pub thinking: Vec<String>,
     pub list: ListState,
+    /// What the list was last searched for.
+    listed: String,
     pub microphones: Vec<Microphone>,
     pub apps: Vec<AudioApp>,
     pub fetch: Option<Fetch>,
@@ -89,7 +98,7 @@ impl Workspace {
         .detach();
         cx.observe(&hub(cx), |_, _, cx| cx.notify()).detach();
         // the rows may have another height now
-        cx.observe_global::<theme::Look>(|this, _| this.list.reset(this.rows().len())).detach();
+        cx.observe_global::<theme::Look>(|this, cx| this.list.reset(this.rows(cx).len())).detach();
         cx.spawn_in(window, async move |this, cx| {
             while this.update_in(cx, |this, window, cx| this.tick(window, cx)).is_ok() {
                 cx.background_executor().timer(TICK).await;
@@ -116,6 +125,10 @@ impl Workspace {
             entries: vec![],
             search,
             renaming: None,
+            folders: history::folders(),
+            folder_named: None,
+            thinking: vec![],
+            listed: String::new(),
             list: ListState::new(0, ListAlignment::Top, px(400.)),
             microphones: mic::list(),
             apps: apps::list(),
@@ -134,7 +147,8 @@ impl Workspace {
             #[cfg(feature = "snapshot")]
             snapshot_in: None,
         };
-        this.set_entries(history::list());
+        this.entries = history::list();
+        this.list.reset(this.rows(cx).len());
         this.focus.focus(window, cx);
         if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from).filter(|p| p.is_file()) {
             this.start(Start::File { path, address: None, at: None }, window, cx);
@@ -175,9 +189,12 @@ impl Workspace {
 
     // ---- the library
 
-    fn set_entries(&mut self, entries: Vec<Entry>) {
-        self.entries = entries;
-        self.list.reset(self.rows().len());
+    /// The rows are others now, and the list stays where it was.
+    pub fn relist(&mut self, cx: &mut Context<Self>) {
+        let at = self.list.logical_scroll_top();
+        self.list.reset(self.rows(cx).len());
+        self.list.scroll_to(at);
+        cx.notify();
     }
 
     /// Shows what matches the search, or everything.
@@ -186,14 +203,18 @@ impl Workspace {
         let look = self.looks;
         let query = self.search.read(cx).value().to_string();
         let find = cx.background_spawn(async move {
-            if query.trim().is_empty() { history::list() } else { history::search(&query) }
+            let found = if query.trim().is_empty() { history::list() } else { history::search(&query) };
+            (found, history::folders(), query)
         });
         cx.spawn(async move |this, cx| {
-            let found = find.await;
+            let (found, folders, query) = find.await;
             let _ = this.update(cx, |this, cx| {
                 if this.looks == look {
-                    this.set_entries(found);
-                    cx.notify();
+                    (this.entries, this.folders) = (found, folders);
+                    if std::mem::replace(&mut this.listed, query.clone()) != query {
+                        this.list.scroll_to(ListOffset::default());
+                    }
+                    this.relist(cx);
                 }
             });
         })
@@ -245,6 +266,11 @@ impl Workspace {
             Event::Kept => this.look_up(cx),
             Event::Finished => {
                 this.running.retain(|d| d != document);
+                let d = document.read(cx);
+                if d.is_live() && d.entry.named == Named::App && settings::get(cx).name_them {
+                    let id = d.entry.id.clone();
+                    this.suggest_name(&id, Some(document), false, cx);
+                }
                 #[cfg(feature = "snapshot")]
                 this.snapshot_soon(cx);
                 cx.notify();
@@ -371,7 +397,16 @@ impl Workspace {
                 let fresh = Entry::for_file(&path, &model, &s.options);
                 let Ok(fresh) = fresh else { return };
                 // with another model it's another transcript; with the same one, it takes its place
-                let entry = Entry { name: entry.name, kind: Kind::File, address: entry.address, chunks: 0, ..fresh };
+                let entry = Entry {
+                    folder: history::find(&entry.id).and_then(|e| e.folder), // it may have been moved since it was opened
+                    name: entry.name,
+                    named: entry.named,
+                    before: entry.before,
+                    kind: Kind::File,
+                    address: entry.address,
+                    chunks: 0,
+                    ..fresh
+                };
                 if let Some(open) = self.open_document(&entry.id, cx) {
                     open.update(cx, |d, cx| d.discard(cx));
                 }
@@ -571,6 +606,11 @@ impl Workspace {
             self.search.update(cx, |s, cx| s.set_value(query.to_string_lossy().into_owned(), window, cx));
             self.look_up(cx);
         }
+        if std::env::var_os("TRANSCRIBER_NAME").is_some()
+            && let Some(entry) = self.entries.first().cloned()
+        {
+            self.suggest_name(&entry.id, None, true, cx);
+        }
         // addresses of pages, for trying them in a browser
         for _ in 0..std::env::var("TRANSCRIBER_INVITE").ok().and_then(|n| n.parse().ok()).unwrap_or(0) {
             println!("page: {}", crate::browser::invite(cx).unwrap_or_default());
@@ -614,7 +654,8 @@ impl Workspace {
     }
 
     fn snapshot_soon(&mut self, cx: &App) {
-        self.snapshot_in = Some(if settings::get(cx).translate_to.is_some() { 100 } else { 20 });
+        self.snapshot_in =
+            Some(if settings::get(cx).translate_to.is_some() || !self.thinking.is_empty() { 100 } else { 20 });
     }
 
     fn snapshot(&mut self, window: &mut Window, cx: &mut Context<Self>) {

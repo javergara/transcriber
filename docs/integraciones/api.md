@@ -17,10 +17,15 @@ curl -H "Authorization: Bearer $KEY" "http://127.0.0.1:47814/v1/transcripts?limi
 ### Transcripciones
 | Ruta | Qué hace |
 |---|---|
-| `GET /v1/transcripts` | Lista o busca: `query`, `speaker`, `after`, `before`, `limit` (máx. 100), `offset` |
+| `GET /v1/transcripts` | Lista o busca: `query`, `speaker`, `folder`, `after`, `before`, `limit` (máx. 100), `offset` |
 | `GET /v1/transcripts/{id}` | Lee: `format` (`text`, `srt`, `json`), `from`, `to`, `offset` |
 | `PATCH /v1/transcripts/{id}` | Cambia el título: `{"title": "…"}` |
+| `PUT /v1/transcripts/{id}/folder` | La mueve a una carpeta que ya exista: `{"folder": "Acme"}`. Con `""`, la saca de la suya |
+| `GET /v1/folders` | Tus carpetas y cuántas transcripciones tiene cada una |
 | `PUT /v1/transcripts/{id}/speakers/{number}` | Pone nombre a un hablante: `{"name": "…"}` |
+
+`folder` es el nombre exacto de una carpeta, sin distinguir mayúsculas ni acentos. Cada transcripción indica la suya. Las carpetas solo se crean,
+renombran y borran en la app.
 
 `after` y `before` van en segundos desde 1970; `from` y `to`, en segundos del audio. Si la respuesta trae `next_offset`, pide la
 página siguiente con ese `offset`.

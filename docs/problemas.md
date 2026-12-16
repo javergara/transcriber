@@ -37,6 +37,15 @@ el [inspector](uso/hablantes.md).
 
 **Va lento.** Comprueba que el modelo se ejecute en la GPU. En Ajustes › Rendimiento puedes medirlo.
 
+## Nombres sugeridos
+
+**Las llamadas siguen llamándose «Slack, 14:06».** Clic derecho › «Sugerir un nombre»: si no se puede, dice por qué. Lo habitual:
+- Apple Intelligence está desactivado. Actívalo en Ajustes del Sistema › Apple Intelligence y Siri. No todas las Mac lo tienen.
+- macOS todavía está descargando su modelo.
+- Se habló muy poco, de nada en concreto, o en un idioma que Apple Intelligence no admite.
+
+**El nombre no acierta.** Clic derecho › «Volver a…», o escribe el tuyo haciendo clic en el título.
+
 ## Modelos
 
 **«Esa carpeta no está».** Conecta el disco donde la tenías o elige otra.

@@ -1,4 +1,6 @@
-//! On-device translation with the languages macOS has.
+//! What macOS does with language on this Mac: translating, and titles.
+pub mod title;
+
 use anyhow::{Result, bail};
 use std::ffi::{CStr, CString, c_char};
 
@@ -21,6 +23,22 @@ fn c(text: &str) -> CString {
     CString::new(text.replace('\0', "")).expect("has no zeros")
 }
 
+/// A text that the Swift side made: copied, and freed by the side that made it.
+///
+/// # Safety
+/// It must be null, or come from that side and not have been freed.
+unsafe fn taken(out: *mut c_char) -> Option<String> {
+    if out.is_null() {
+        return None;
+    }
+    // SAFETY: as the caller promises.
+    unsafe {
+        let text = CStr::from_ptr(out).to_string_lossy().into_owned();
+        transcriber_free(out);
+        Some(text)
+    }
+}
+
 /// Whether one language can be translated to another. Blocks; not for the main thread.
 pub fn status(from: &str, to: &str) -> Status {
     // SAFETY: both strings live through the call, which keeps neither.
@@ -34,16 +52,9 @@ pub fn status(from: &str, to: &str) -> Status {
 /// Translates texts with installed languages. Blocks; not for the main thread.
 pub fn translate(from: &str, to: &str, texts: &[String]) -> Result<Vec<String>> {
     let json = c(&serde_json::to_string(texts)?);
-    // SAFETY: the strings live through the call; what it returns is copied, then freed once by the side that made it.
-    let out = unsafe {
-        let out = transcriber_translate(c(from).as_ptr(), c(to).as_ptr(), json.as_ptr());
-        if out.is_null() {
-            bail!("no translation");
-        }
-        let text = CStr::from_ptr(out).to_string_lossy().into_owned();
-        transcriber_free(out);
-        text
-    };
+    // SAFETY: the strings live through the call; `taken` copies what it returns, and frees it once.
+    let out = unsafe { taken(transcriber_translate(c(from).as_ptr(), c(to).as_ptr(), json.as_ptr())) };
+    let Some(out) = out else { bail!("no translation") };
     let mut out: serde_json::Value = serde_json::from_str(&out)?;
     if let Some(e) = out["error"].as_str() {
         bail!("{e}");

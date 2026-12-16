@@ -56,4 +56,5 @@ Avisa siempre a los demás de que estás transcribiendo.
 - El texto gris todavía puede cambiar. Se confirma tras un segundo de silencio.
 - Puedes abrir otra transcripción; la grabación sigue en «En curso».
 - Solo puede haber una grabación a la vez, pero sí varios archivos transcribiéndose.
-- Para terminar, pulsa «Detener» (⌘R). La grabación se guarda con la transcripción.
+- Para terminar, pulsa «Detener» (⌘R). La grabación se guarda con la transcripción, y recibe un
+  [nombre según lo que se dijo](biblioteca.md#nombres-sugeridos).

@@ -42,9 +42,10 @@ En `claude_desktop_config.json`:
 ### Consultar
 | Herramienta | Qué hace |
 |---|---|
-| `list_transcripts` | Lista las transcripciones, de la más reciente a la más antigua |
-| `search_transcripts` | Busca por palabras, hablante o fecha, y dice en qué segundo aparecen |
+| `list_transcripts` | Lista las transcripciones, de la más reciente a la más antigua, todas o las de una carpeta |
+| `search_transcripts` | Busca por palabras, hablante, carpeta o fecha, y dice en qué segundo aparecen |
 | `get_transcript` | Lee una transcripción, entera o por tramos |
+| `list_folders` | Tus carpetas y cuántas transcripciones tiene cada una |
 | `list_models` | Modelos descargados |
 | `list_sources` | Micrófonos y apps que se pueden grabar |
 
@@ -59,6 +60,7 @@ En `claude_desktop_config.json`:
 | Herramienta | Qué hace |
 |---|---|
 | `rename_transcript` | Cambia el título |
+| `move_transcript` | La mueve a una carpeta que ya exista, o la saca de la suya |
 | `name_speaker` | Pone nombre a un hablante, cuya voz queda guardada |
 
 ### Grabar
@@ -75,7 +77,8 @@ Las 100 transcripciones más recientes se ofrecen también como recursos, en `tr
 
 ## Seguridad
 
-- Un cliente no puede borrar nada, descargar modelos ni cambiar ajustes.
+- Un cliente no puede borrar nada, descargar modelos, cambiar ajustes ni crear, renombrar o borrar carpetas.
+  Sí puede mover transcripciones entre las que ya tienes.
 - El aviso de grabación aparece cada vez. Si no respondes en 60 segundos, cuenta como «no».
 - El nombre del programa en el aviso es el que él mismo da: si no le has pedido grabar, rechaza.
 - Las últimas peticiones se ven en la misma página de ajustes.

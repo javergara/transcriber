@@ -56,6 +56,10 @@ pub struct Settings {
     pub my_voice: bool,
     /// What the user is called in transcripts; empty for "me".
     pub my_name: String,
+    /// Recordings are named after what was said, once they end.
+    pub name_them: bool,
+    /// The folders, by id, whose transcripts aren't listed.
+    pub folded: Vec<String>,
     #[serde(deserialize_with = "model_id")]
     pub model: String,
     pub device: Device,
@@ -99,6 +103,8 @@ impl Default for Settings {
             speakers: true,
             my_voice: true,
             my_name: String::new(),
+            name_them: true,
+            folded: vec![],
             model: models::DEFAULT.into(),
             device: Device::Gpu,
             speed: 1.0,

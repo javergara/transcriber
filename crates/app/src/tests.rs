@@ -1,5 +1,6 @@
 //! Using the app as a person would: clicks and keys on a window that isn't shown.
 mod actions;
+mod folders;
 mod programs;
 
 use crate::document::{Document, Sound};
@@ -37,7 +38,7 @@ fn library() -> MutexGuard<'static, ()> {
     for e in history::list() {
         history::delete(&e.id).unwrap();
     }
-    for left in ["settings.json", "voices.json"] {
+    for left in ["settings.json", "voices.json", "history/folders.json"] {
         let _ = std::fs::remove_file(transcriber_engine::files::folder().join(left));
     }
     let _ = std::fs::remove_dir_all(skins::skins_folder());
@@ -112,8 +113,11 @@ in_every_skin!(
     the_library_is_opened_searched_and_renamed,
     panels_and_views_answer_to_the_keyboard,
     the_first_use_offers_models_and_the_start_screen_sources,
-    nothing_is_recorded_without_a_yes
+    nothing_is_recorded_without_a_yes,
+    transcripts_are_put_in_folders,
+    a_call_is_named_when_it_ends
 );
+use folders::{a_call_is_named_when_it_ends, transcripts_are_put_in_folders};
 
 struct Screen<'a> {
     cx: &'a mut TestAppContext,
