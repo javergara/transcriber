@@ -26,7 +26,7 @@ $runtime = & $vswhere -latest -products * -find "VC\Redist\MSVC\**\x64\Microsoft
 if (-not $runtime) { throw "Visual C++'s redistributable libraries aren't here: install the Visual Studio Build Tools" }
 Copy-Item (Join-Path (Split-Path $runtime) "*.dll") $app
 Copy-Item -Recurse extension "$app\extension"
-Copy-Item NOTICE, LICENSE $app
+Copy-Item NOTICE, LICENSE, scripts\LEEME.txt $app
 & scripts\check-windows.ps1 $app
 $zip = "dist\Transcriber-windows.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }

@@ -64,7 +64,7 @@ Necesitas:
 ./scripts/check-windows.ps1   # que no le falte nada para abrirse en un Windows sin nada instalado
 ```
 
-La carpeta lleva la app, `transcriber-mcp.exe`, la extensión de Chrome, las bibliotecas del motor y las de Visual C++. Para el MCP, usa la ruta de
+La carpeta lleva la app, `transcriber-mcp.exe`, la extensión de Chrome, las bibliotecas del motor y las de Visual C++, y un `LEEME.txt` (`scripts/LEEME.txt`) con los requisitos y cómo abrirla. Para el MCP, usa la ruta de
 `transcriber-mcp.exe`; la app la muestra en Ajustes › API y MCP.
 
 El workflow `.github/workflows/ci.yml` comprueba el formato, pasa clippy y las pruebas en Windows y en macOS, y deja el zip de
